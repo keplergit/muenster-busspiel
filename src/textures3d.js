@@ -233,6 +233,115 @@ export function createSidewalkTexture() {
   return tex;
 }
 
+export function createPoliceSideTexture() {
+  const c = makeCanvas(512, 192);
+  const ctx = c.getContext('2d');
+
+  // Silver metallic base
+  const grad = ctx.createLinearGradient(0, 0, 0, 192);
+  grad.addColorStop(0, '#f1f5f9');
+  grad.addColorStop(0.5, '#cbd5e1');
+  grad.addColorStop(1, '#94a3b8');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 192);
+
+  // NRW Police RAL 5017 traffic-blue side band
+  ctx.fillStyle = '#005ca9';
+  ctx.fillRect(0, 52, 512, 92);
+
+  // VESBA neon-yellow high-visibility stripes (top & bottom of blue band)
+  ctx.fillStyle = '#d9f99d';
+  ctx.fillRect(0, 42, 512, 12);
+  ctx.fillStyle = '#bef264';
+  for (let x = 14; x < 500; x += 48) {
+    ctx.fillRect(x, 148, 30, 10);
+  }
+
+  // Crisp white POLIZEI lettering + NRW badge star
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 56px system-ui, -apple-system, sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('POLIZEI', 112, 98);
+
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.arc(62, 98, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#005ca9';
+  ctx.font = '900 16px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('NRW', 62, 99);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createRtwSideTexture() {
+  const c = makeCanvas(512, 256);
+  const ctx = c.getContext('2d');
+
+  // Clean MB Uni-White ambulance box
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 512, 256);
+
+  // ECE 104 reflective yellow contour stripe along top & bottom
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(8, 10, 496, 10);
+  ctx.fillRect(8, 236, 496, 10);
+
+  // Bright fluorescent red Feuerwehr Münster band
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(0, 138, 512, 68);
+
+  // Bold "FEUERWEHR MÜNSTER" & "RETTUNGSDIENST 112"
+  ctx.fillStyle = '#dc2626';
+  ctx.font = '900 32px system-ui, -apple-system, sans-serif';
+  ctx.fillText('FEUERWEHR MÜNSTER', 26, 62);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 34px system-ui, -apple-system, sans-serif';
+  ctx.fillText('RETTUNGSDIENST', 26, 182);
+
+  ctx.fillStyle = '#fef08a';
+  ctx.font = '900 44px ui-monospace, monospace';
+  ctx.fillText('112', 396, 186);
+
+  // Red Cross emblem top right
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(430, 32, 18, 54);
+  ctx.fillRect(412, 50, 54, 18);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createChevronRearTexture() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Red-yellow diagonal chevron warning stripes (German emergency rear standard!)
+  ctx.fillStyle = '#ef4444';
+  for (let y = -256; y < 512; y += 44) {
+    ctx.beginPath();
+    ctx.moveTo(0, y + 64);
+    ctx.lineTo(128, y);
+    ctx.lineTo(256, y + 64);
+    ctx.lineTo(256, y + 86);
+    ctx.lineTo(128, y + 22);
+    ctx.lineTo(0, y + 86);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createLedMatrixTexture(lineNum, destText) {
   const c = makeCanvas(512, 96);
   const ctx = c.getContext('2d');

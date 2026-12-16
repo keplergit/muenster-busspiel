@@ -1,5 +1,14 @@
 import * as THREE from 'three';
 import { createRoundedBoxGeometry } from './geo3d.js';
+import {
+  createChevronRearTexture,
+  createPoliceSideTexture,
+  createRtwSideTexture
+} from './textures3d.js';
+
+let cachedPolSideTex = null;
+let cachedRtwSideTex = null;
+let cachedChevronTex = null;
 
 /**
  * Creates detailed 3D models for oncoming Münster traffic:
@@ -44,9 +53,91 @@ export function createTrafficVehicle3D(vehicle) {
     groupList.push(mat);
   };
 
-  if (vehicle.type === 'car' || vehicle.type === 'police') {
-    const isPol = vehicle.type === 'police';
-    const bodyCol = isPol ? 0xe2e8f0 : parseInt(vehicle.color.replace('#', ''), 16);
+  if (vehicle.type === 'police') {
+    // Authentic Polizei NRW / Münster Mercedes-Benz Vito Patrol Van (Silver + RAL 5017 Blue + VESBA Neon-Yellow!)
+    if (!cachedPolSideTex) cachedPolSideTex = createPoliceSideTexture();
+    if (!cachedChevronTex) cachedChevronTex = createChevronRearTexture();
+
+    const silverMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.26, metalness: 0.42 });
+    const polBlueMat = new THREE.MeshStandardMaterial({ color: 0x005ca9, roughness: 0.28, metalness: 0.2 });
+    const polSideMat = new THREE.MeshStandardMaterial({ map: cachedPolSideTex, roughness: 0.28, metalness: 0.25 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.85, roughness: 0.18 });
+
+    // Lower van body with silver/blue/neon POLIZEI NRW side branding
+    const lowerMats = [polSideMat, polSideMat, silverMat, darkMat, polBlueMat, polBlueMat];
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.94, 4.95), lowerMats);
+    lower.position.set(0, 0.88, 0.1);
+    lower.castShadow = true;
+    g.add(lower);
+
+    // Aerodynamic sloped front hood (Mercedes Vito nose)
+    const hood = new THREE.Mesh(createRoundedBoxGeometry(1.98, 0.62, 1.25, 0.16, 3), polBlueMat);
+    hood.position.set(0, 0.94, -2.05);
+    hood.rotation.x = 0.14;
+    hood.castShadow = true;
+    g.add(hood);
+
+    // Rounded high van roof & dark panoramic side windows
+    const upper = new THREE.Mesh(createRoundedBoxGeometry(1.94, 0.9, 3.85, 0.16, 3), silverMat);
+    upper.position.set(0, 1.72, 0.62);
+    upper.castShadow = true;
+    g.add(upper);
+
+    const sideWin = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.68, 3.4), glassMat);
+    sideWin.position.set(0, 1.7, 0.62);
+    g.add(sideWin);
+
+    const frontWin = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.84, 0.08), glassMat);
+    frontWin.position.set(0, 1.66, -1.36);
+    frontWin.rotation.x = 0.34;
+    g.add(frontWin);
+
+    // Grille + Mercedes chrome bar + LED headlights + BLUE grill front flashers!
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.3, 0.08), darkMat);
+    grille.position.set(0, 0.78, -2.66);
+    const chromeBar = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.05, 0.1), chromeMat);
+    chromeBar.position.set(0, 0.82, -2.67);
+    g.add(grille, chromeBar);
+
+    [-0.72, 0.72].forEach((lx) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.08), headMat);
+      hl.position.set(lx, 0.86, -2.64);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, 0.08), tailMat);
+      tl.position.set(lx * 1.15, 1.1, 2.58);
+      g.add(hl, tl);
+    });
+    // Front grill blue LED flashers!
+    addBeacon(-0.32, 0.76, -2.7, 0x38bdf8, beaconsB);
+    addBeacon(0.32, 0.76, -2.7, 0x2563eb, beaconsA);
+
+    // Side mirrors
+    [-1.12, 1.12].forEach((mx) => {
+      const mir = new THREE.Mesh(createRoundedBoxGeometry(0.18, 0.24, 0.14, 0.04, 2), darkMat);
+      mir.position.set(mx, 1.44, -1.25);
+      g.add(mir);
+    });
+
+    // Sleek Hänsch DBS LED Lightbar on roof (white center + dual bright blue LED pods!)
+    const barCenter = new THREE.Mesh(createRoundedBoxGeometry(0.65, 0.14, 0.3, 0.04, 2), chromeMat);
+    barCenter.position.set(0, 2.24, -0.55);
+    g.add(barCenter);
+    addBeacon(-0.56, 2.26, -0.55, 0x38bdf8, beaconsA);
+    addBeacon(0.56, 2.26, -0.55, 0x2563eb, beaconsB);
+
+    // Rear warning chevron strip
+    const rearWarn = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.6, 0.42),
+      new THREE.MeshStandardMaterial({ map: cachedChevronTex, roughness: 0.4 })
+    );
+    rearWarn.position.set(0, 0.8, 2.59);
+    g.add(rearWarn);
+
+    addWheel(-0.98, -1.55, 0.4);
+    addWheel(0.98, -1.55, 0.4);
+    addWheel(-0.98, 1.65, 0.4);
+    addWheel(0.98, 1.65, 0.4);
+  } else if (vehicle.type === 'car') {
+    const bodyCol = parseInt(vehicle.color.replace('#', ''), 16);
     const bodyMat = new THREE.MeshStandardMaterial({ color: bodyCol, roughness: 0.3, metalness: 0.25 });
 
     // Rounded aerodynamic car body & cabin
@@ -69,21 +160,6 @@ export function createTrafficVehicle3D(vehicle) {
     frontWin.rotation.x = 0.32;
     g.add(frontWin);
 
-    if (isPol) {
-      // NRW Police blue + neon-yellow stripes + roof lightbar!
-      const polBlue = new THREE.MeshStandardMaterial({ color: 0x005ca9, roughness: 0.3 });
-      const neonYel = new THREE.MeshStandardMaterial({ color: 0xbef264, emissive: 0x84cc16, emissiveIntensity: 0.25 });
-      const stripeB = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.32, 4.2), polBlue);
-      stripeB.position.set(0, 0.74, 0);
-      const stripeY = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.11, 4.22), neonYel);
-      stripeY.position.set(0, 0.94, 0);
-      const barBase = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.09, 0.28), darkMat);
-      barBase.position.set(0, 1.65, 0.05);
-      g.add(stripeB, stripeY, barBase);
-      addBeacon(-0.45, 1.76, 0.05, 0x38bdf8, beaconsA);
-      addBeacon(0.45, 1.76, 0.05, 0x2563eb, beaconsB);
-    }
-
     // Headlights & taillights
     [-0.68, 0.68].forEach((lx) => {
       const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.06), headMat);
@@ -98,41 +174,75 @@ export function createTrafficVehicle3D(vehicle) {
     addWheel(-0.92, 1.32, 0.38);
     addWheel(0.92, 1.32, 0.38);
   } else if (vehicle.type === 'ambulance') {
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.32 });
-    const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
-    const yelMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 });
+    // Authentic Feuerwehr Münster RTW (Mercedes Sprinter + WAS/GSF White Box + Red/Yellow Chevron + Integrated LEDs!)
+    if (!cachedRtwSideTex) cachedRtwSideTex = createRtwSideTexture();
+    if (!cachedChevronTex) cachedChevronTex = createChevronRearTexture();
 
-    const cab = new THREE.Mesh(createRoundedBoxGeometry(2.12, 1.78, 1.95, 0.18, 3), whiteMat);
-    cab.position.set(0, 1.35, -2.0);
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.1 });
+    const rtwSideMat = new THREE.MeshStandardMaterial({ map: cachedRtwSideTex, roughness: 0.3 });
+    const chevronMat = new THREE.MeshStandardMaterial({ map: cachedChevronTex, roughness: 0.35 });
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.32 });
+
+    // Mercedes Sprinter rounded cab + sloped nose
+    const cab = new THREE.Mesh(createRoundedBoxGeometry(2.12, 1.72, 1.75, 0.18, 3), whiteMat);
+    cab.position.set(0, 1.32, -1.95);
     cab.castShadow = true;
-    const box = new THREE.Mesh(createRoundedBoxGeometry(2.3, 2.16, 4.12, 0.14, 3), whiteMat);
-    box.position.set(0, 1.62, 0.95);
-    box.castShadow = true;
-    const stripeR = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.34, 4.14), redMat);
-    stripeR.position.set(0, 1.05, 0.95);
-    const stripeY = new THREE.Mesh(new THREE.BoxGeometry(2.33, 0.14, 4.15), yelMat);
-    stripeY.position.set(0, 0.82, 0.95);
-    const wind = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 0.08), glassMat);
-    wind.position.set(0, 1.68, -2.96);
+    const nose = new THREE.Mesh(createRoundedBoxGeometry(2.04, 0.72, 0.95, 0.16, 3), whiteMat);
+    nose.position.set(0, 0.92, -2.85);
+    nose.rotation.x = 0.15;
+    nose.castShadow = true;
+    const redHoodBand = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.24, 0.85), redMat);
+    redHoodBand.position.set(0, 0.95, -2.86);
+    redHoodBand.rotation.x = 0.15;
 
-    // Red crosses on both sides
-    [-1.16, 1.16].forEach((sx) => {
-      const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.72, 0.22), redMat);
-      c1.position.set(sx, 1.95, 0.95);
-      const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.72), redMat);
-      c2.position.set(sx, 1.95, 0.95);
-      g.add(c1, c2);
+    const wind = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.92, 0.08), glassMat);
+    wind.position.set(0, 1.75, -2.65);
+    wind.rotation.x = 0.26;
+
+    // Sprinter grille + headlights + blue LED front flashers
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.36, 0.08), darkMat);
+    grille.position.set(0, 0.82, -3.32);
+    [-0.78, 0.78].forEach((lx) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.08), headMat);
+      hl.position.set(lx, 0.88, -3.3);
+      g.add(hl);
+    });
+    addBeacon(-0.34, 0.82, -3.35, 0x38bdf8, beaconsB);
+    addBeacon(0.34, 0.82, -3.35, 0x2563eb, beaconsA);
+
+    // Side mirrors
+    [-1.2, 1.2].forEach((mx) => {
+      const mir = new THREE.Mesh(createRoundedBoxGeometry(0.16, 0.34, 0.12, 0.04, 2), darkMat);
+      mir.position.set(mx, 1.56, -2.25);
+      g.add(mir);
     });
 
-    g.add(cab, box, stripeR, stripeY, wind);
-    addBeacon(-0.68, 2.34, -2.3, 0x38bdf8, beaconsA);
-    addBeacon(0.68, 2.34, -2.3, 0x2563eb, beaconsB);
-    addBeacon(0, 2.8, 2.6, 0x38bdf8, beaconsA);
+    // Large WAS/GSF Medical Box with FEUERWEHR MÜNSTER / RETTUNGSDIENST 112 branding + Rear Chevron!
+    const boxMats = [rtwSideMat, rtwSideMat, whiteMat, darkMat, chevronMat, whiteMat];
+    const box = new THREE.Mesh(new THREE.BoxGeometry(2.36, 2.24, 4.35), boxMats);
+    box.position.set(0, 1.66, 1.05);
+    box.castShadow = true;
 
-    addWheel(-1.05, -2.05, 0.45);
-    addWheel(1.05, -2.05, 0.45);
-    addWheel(-1.05, 1.6, 0.45);
-    addWheel(1.05, 1.6, 0.45);
+    // Rounded aerodynamic roof spoiler overhang above cab with integrated corner blue LEDs!
+    const roofCap = new THREE.Mesh(createRoundedBoxGeometry(2.34, 0.34, 4.85, 0.14, 3), whiteMat);
+    roofCap.position.set(0, 2.86, 0.8);
+    roofCap.castShadow = true;
+
+    const frontSpoiler = new THREE.Mesh(createRoundedBoxGeometry(2.2, 0.56, 0.9, 0.16, 3), redMat);
+    frontSpoiler.position.set(0, 2.52, -1.55);
+
+    g.add(cab, nose, redHoodBand, wind, grille, box, roofCap, frontSpoiler);
+
+    // Integrated modern blue LED beacons at front & rear corners of the WAS roof!
+    addBeacon(-0.88, 2.66, -1.92, 0x38bdf8, beaconsA);
+    addBeacon(0.88, 2.66, -1.92, 0x2563eb, beaconsB);
+    addBeacon(-0.88, 2.92, 3.12, 0x2563eb, beaconsB);
+    addBeacon(0.88, 2.92, 3.12, 0x38bdf8, beaconsA);
+
+    addWheel(-1.08, -2.15, 0.45);
+    addWheel(1.08, -2.15, 0.45);
+    addWheel(-1.08, 1.7, 0.45);
+    addWheel(1.08, 1.7, 0.45);
   } else if (vehicle.type === 'fire') {
     const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.28, metalness: 0.15 });
     const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });

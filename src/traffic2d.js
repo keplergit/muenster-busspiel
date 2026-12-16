@@ -65,8 +65,70 @@ export function drawTrafficVehicle2D(ctx, x, roadY, scale, vehicle, tick, night,
     ctx.fill();
   }
 
-  if (vehicle.type === 'car' || vehicle.type === 'police') {
-    const isPol = vehicle.type === 'police';
+  if (vehicle.type === 'police') {
+    // Authentic Polizei NRW / Münster Mercedes-Benz Vito Van!
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.26)';
+    ctx.beginPath();
+    ctx.ellipse(52, 1, 50, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Silver Vito Van silhouette
+    ctx.fillStyle = '#dbe2ea';
+    ctx.beginPath();
+    ctx.moveTo(4, -10);
+    ctx.lineTo(4, -22);
+    ctx.quadraticCurveTo(6, -30, 18, -32);
+    ctx.lineTo(30, -48);
+    ctx.quadraticCurveTo(34, -50, 96, -50);
+    ctx.quadraticCurveTo(104, -50, 104, -42);
+    ctx.lineTo(104, -10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Traffic blue RAL 5017 band + VESBA neon-yellow stripes
+    ctx.fillStyle = '#005ca9';
+    ctx.fillRect(5, -26, 98, 14);
+    ctx.fillStyle = '#d9f99d';
+    ctx.fillRect(5, -28.5, 98, 2.6);
+    ctx.fillStyle = '#bef264';
+    for (let sx = 12; sx < 96; sx += 14) {
+      ctx.fillRect(sx, -12, 8, 2.2);
+    }
+
+    // NRW badge & POLIZEI lettering
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(38, -19, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 8px system-ui, sans-serif';
+    ctx.fillText('POLIZEI', 46, -16);
+
+    // Van tinted windows
+    ctx.fillStyle = '#7dd3fc';
+    roundRect(ctx, 21, -46, 20, 16, 3); ctx.fill();
+    roundRect(ctx, 44, -46, 26, 16, 2.5); ctx.fill();
+    roundRect(ctx, 73, -46, 25, 16, 2.5); ctx.fill();
+
+    // Front grill blue flasher + Hänsch DBS roof lightbar!
+    if (blinkB) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(4, -19, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    drawBeacon2D(ctx, 44, -50, '#38bdf8', 'rgba(56, 189, 248, 0.9)', blinkA);
+    drawBeacon2D(ctx, 54, -50, '#2563eb', 'rgba(37, 99, 235, 0.9)', blinkB);
+
+    // Headlight & taillight
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(3, -23, 4.5, 5);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(100, -28, 4, 10);
+
+    drawWheel2D(ctx, 22, -7, 9.5, wheelAngle);
+    drawWheel2D(ctx, 84, -7, 9.5, wheelAngle);
+  } else if (vehicle.type === 'car') {
     // Ground shadow
     ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
     ctx.beginPath();
@@ -74,7 +136,7 @@ export function drawTrafficVehicle2D(ctx, x, roadY, scale, vehicle, tick, night,
     ctx.fill();
 
     // Lower body
-    ctx.fillStyle = isPol ? '#e2e8f0' : vehicle.color;
+    ctx.fillStyle = vehicle.color;
     roundRect(ctx, 0, -26, 84, 20, 7);
     ctx.fill();
 
@@ -86,20 +148,6 @@ export function drawTrafficVehicle2D(ctx, x, roadY, scale, vehicle, tick, night,
     ctx.lineTo(74, -25);
     ctx.closePath();
     ctx.fill();
-
-    // NRW Police blue + neon-yellow stripe livery!
-    if (isPol) {
-      ctx.fillStyle = '#005ca9';
-      ctx.fillRect(2, -18, 80, 9);
-      ctx.fillStyle = '#bef264';
-      ctx.fillRect(2, -21, 80, 3);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '900 7px system-ui, sans-serif';
-      ctx.fillText('POLIZEI', 24, -11);
-      // Blue light bar
-      drawBeacon2D(ctx, 42, -42, '#38bdf8', 'rgba(56, 189, 248, 0.85)', blinkA);
-      drawBeacon2D(ctx, 50, -42, '#2563eb', 'rgba(37, 99, 235, 0.85)', blinkB);
-    }
 
     // Windows
     ctx.fillStyle = '#bae6fd';
@@ -127,45 +175,72 @@ export function drawTrafficVehicle2D(ctx, x, roadY, scale, vehicle, tick, night,
     drawWheel2D(ctx, 18, -6, 9, wheelAngle);
     drawWheel2D(ctx, 66, -6, 9, wheelAngle);
   } else if (vehicle.type === 'ambulance') {
-    // Rettungswagen (RTW Münster: white box + red/neon-yellow stripe + red cross + blue beacons!)
+    // Authentic Feuerwehr Münster RTW (Mercedes Sprinter + WAS/GSF White Box + Red/Yellow Chevron + 112!)
     ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
     ctx.beginPath();
-    ctx.ellipse(58, 1, 56, 5.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(62, 1, 60, 5.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cab (front left)
+    // Aerodynamic Sprinter cab
     ctx.fillStyle = '#ffffff';
-    roundRect(ctx, 0, -46, 36, 39, 7);
+    ctx.beginPath();
+    ctx.moveTo(2, -10);
+    ctx.lineTo(2, -24);
+    ctx.quadraticCurveTo(4, -32, 16, -34);
+    ctx.lineTo(26, -50);
+    ctx.lineTo(40, -50);
+    ctx.lineTo(40, -10);
+    ctx.closePath();
     ctx.fill();
-    // Rear medical box
-    roundRect(ctx, 32, -56, 84, 49, 5);
+
+    // Large WAS/GSF Medical Box with overhanging front roof spoiler
+    roundRect(ctx, 36, -60, 88, 52, 6);
     ctx.fill();
     ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // Red & neon-yellow emergency stripe
+    // Red aerodynamic roof brow above cab
     ctx.fillStyle = '#ef4444';
-    ctx.fillRect(2, -24, 112, 8);
-    ctx.fillStyle = '#facc15';
-    ctx.fillRect(2, -16, 112, 3.5);
-
-    // Red Cross emblem
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(68, -48, 6, 18);
-    ctx.fillRect(62, -42, 18, 6);
-
-    // Windshield
-    ctx.fillStyle = '#7dd3fc';
-    roundRect(ctx, 4, -42, 22, 17, 3);
+    roundRect(ctx, 26, -58, 16, 10, 4);
     ctx.fill();
 
-    // Front & rear blue beacons
-    drawBeacon2D(ctx, 22, -46, '#38bdf8', 'rgba(56, 189, 248, 0.88)', blinkA);
-    drawBeacon2D(ctx, 104, -56, '#2563eb', 'rgba(37, 99, 235, 0.88)', blinkB);
+    // ECE 104 reflective yellow contour lines + bright fluorescent red Münster band
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(39, -57, 82, 2.5);
+    ctx.fillRect(39, -11, 82, 2.5);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(4, -24, 118, 11);
 
-    drawWheel2D(ctx, 22, -7, 10.5, wheelAngle);
-    drawWheel2D(ctx, 92, -7, 10.5, wheelAngle);
+    // FEUERWEHR MÜNSTER & 112 lettering + Red Cross
+    ctx.fillStyle = '#dc2626';
+    ctx.font = '900 6.5px system-ui, sans-serif';
+    ctx.fillText('FEUERWEHR MÜNSTER', 41, -46);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 7.5px system-ui, sans-serif';
+    ctx.fillText('RETTUNGSDIENST 112', 41, -16);
+
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(108, -50, 4.5, 14);
+    ctx.fillRect(103.5, -45.5, 13.5, 4.5);
+
+    // Sprinter windshield & front blue grill flasher
+    ctx.fillStyle = '#7dd3fc';
+    roundRect(ctx, 10, -47, 22, 18, 3);
+    ctx.fill();
+    if (blinkB) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(3, -19, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Integrated front & rear blue LED beacons on WAS roof
+    drawBeacon2D(ctx, 32, -58, '#38bdf8', 'rgba(56, 189, 248, 0.9)', blinkA);
+    drawBeacon2D(ctx, 118, -60, '#2563eb', 'rgba(37, 99, 235, 0.9)', blinkB);
+
+    drawWheel2D(ctx, 24, -7, 10.5, wheelAngle);
+    drawWheel2D(ctx, 98, -7, 10.5, wheelAngle);
   } else if (vehicle.type === 'fire') {
     // Feuerwehr Münster Fire Engine (bright red, white stripe, silver shutters, roof ladder, blue beacons!)
     ctx.fillStyle = 'rgba(15, 23, 42, 0.3)';
