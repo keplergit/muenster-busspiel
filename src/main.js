@@ -11,7 +11,7 @@ import { audio } from './audio.js';
 import { DepotRenderer } from './depotView.js';
 import { Renderer2D } from './renderer2d.js';
 import { Renderer3D } from './renderer3d.js';
-import { getRealTrack } from './realTrack.js';
+import { getRealTrack, getRealTrackStopStatus } from './realTrack.js';
 import { renderMinimap } from './minimap.js';
 
 // DOM refs
@@ -96,6 +96,7 @@ ROUTES.forEach((route, idx) => {
     state.routeIdx = idx;
     state.distanceM = 0;
     state.lastStopSegment = -1;
+    state.lastAutoAnnouncedKey = '';
     if (route.isNightRoute) {
       state.night = true;
       state.light = true;
@@ -166,6 +167,7 @@ trackChips.forEach((chip) => {
     state.distanceM = 0;
     state.busLaneX = 2.3;
     state.busYaw = 0;
+    state.lastAutoAnnouncedKey = '';
     state.turnaround.lastCompletedLap = 0;
     minimapCanvas.classList.toggle('hidden', state.mode === 'depot' || state.trackMode !== 'real');
     audio.switchClick();
@@ -564,6 +566,37 @@ function tickLoop(now) {
 
   // Speedometer
   speedNum.textContent = Math.round(state.speedMs * 3.6);
+
+  // Automatic stop announcement roughly halfway between two stops!
+  if (!ta.active && state.speedMs > 1.2) {
+    const route = getCurrentRoute();
+    if (state.trackMode === 'real') {
+      const track = getRealTrack(route.id);
+      const st = getRealTrackStopStatus(track, state.distanceM, ta.reversed);
+      if (!st.nearStop && st.progressToNext >= 0.48 && st.progressToNext <= 0.72) {
+        const key = `real_${route.id}_${st.upcomingStopKey}_${ta.reversed}_${ta.lastCompletedLap}`;
+        if (state.lastAutoAnnouncedKey !== key) {
+          state.lastAutoAnnouncedKey = key;
+          showToast(`🔊 Nächster Halt: ${st.upcomingStopName}`, true, true);
+          updateUI();
+        }
+      }
+    } else {
+      const modNow = ((state.distanceM % STOP_DISTANCE_M) + STOP_DISTANCE_M) % STOP_DISTANCE_M;
+      const segNow = Math.floor(state.distanceM / STOP_DISTANCE_M);
+      if (modNow >= STOP_DISTANCE_M * 0.48 && modNow <= STOP_DISTANCE_M * 0.65) {
+        const upcomingIdx = ((segNow + 1) % route.stops.length + route.stops.length) % route.stops.length;
+        const stopIdx = ta.reversed ? route.stops.length - 1 - upcomingIdx : upcomingIdx;
+        const upcomingName = route.stops[stopIdx];
+        const key = `straight_${route.id}_${segNow + 1}_${ta.reversed}`;
+        if (state.lastAutoAnnouncedKey !== key) {
+          state.lastAutoAnnouncedKey = key;
+          showToast(`🔊 Nächster Halt: ${upcomingName}`, true, true);
+          updateUI();
+        }
+      }
+    }
+  }
 
   // Trigger STOP lamp before arriving at a stop
   const mod = ((state.distanceM % STOP_DISTANCE_M) + STOP_DISTANCE_M) % STOP_DISTANCE_M;

@@ -320,6 +320,8 @@ export function getRealTrackStopStatus(track, distMeters, reversed = false) {
   let bestAbs = Infinity;
   let nextStop = track.stops[0];
   let bestAhead = Infinity;
+  let prevStop = track.stops[0];
+  let bestBehind = Infinity;
 
   for (const st of track.stops) {
     const rawDiff = st.dist - d;
@@ -333,11 +335,22 @@ export function getRealTrackStopStatus(track, distMeters, reversed = false) {
       bestAhead = ahead;
       nextStop = st;
     }
+    const behind = reversed ? ((st.dist - d + L) % L) : ((d - st.dist + L) % L);
+    if (behind >= 0 && behind < bestBehind) {
+      bestBehind = behind;
+      prevStop = st;
+    }
   }
+
+  const segTotal = bestBehind + bestAhead;
+  const progressToNext = segTotal > 1 ? bestBehind / segTotal : 0;
 
   return {
     nearStop: bestAbs < 14,
     nearestStopName: nearest ? nearest.name : 'Eimermacherweg',
-    nextStopName: bestAbs < 14 && nearest ? nearest.name : (nextStop ? nextStop.name : 'Eimermacherweg')
+    nextStopName: bestAbs < 14 && nearest ? nearest.name : (nextStop ? nextStop.name : 'Eimermacherweg'),
+    upcomingStopName: nextStop ? nextStop.name : 'Eimermacherweg',
+    upcomingStopKey: nextStop ? `${nextStop.name}_${Math.round(nextStop.dist)}` : 'stop_0',
+    progressToNext
   };
 }

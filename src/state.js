@@ -53,6 +53,7 @@ export const state = {
   wiperAngle: 0,
   tick: 0,
   lastStopSegment: -1,
+  lastAutoAnnouncedKey: '',
 
   // 3D driver look-right toggle (check bus stop & door alignment!)
   lookRight: false,
