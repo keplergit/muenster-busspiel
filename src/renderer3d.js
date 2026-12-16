@@ -1,7 +1,15 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { BUS_TYPES } from './routes.js';
-import { STOP_DISTANCE_M, getCurrentRoute, getNextStopName, isNearStop, state } from './state.js';
+import {
+  STOP_DISTANCE_M,
+  WAIT_PASSENGER_SPECS,
+  getCurrentRoute,
+  getNextStopName,
+  getWaitingCountForKey,
+  isNearStop,
+  state
+} from './state.js';
 import { getRealTrack, sampleRealTrack } from './realTrack.js';
 import { trafficVehicles } from './traffic.js';
 import { createTrafficVehicle3D } from './traffic3d.js';
@@ -60,6 +68,8 @@ export class Renderer3D {
     this.clouds = [];
     this.stopSignMaterials = [];
     this.waitingPeople = [];
+    this.chunkWaitingGroups = [];
+    this.realStopWaitingGroups = [];
     this.doorActorMeshes = new Map();
     this.trafficMeshes = new Map();
     this.straightOccluders = [];
@@ -472,18 +482,18 @@ export class Renderer3D {
       bin.position.set(8.0, 0.52, 3.1);
       stop.add(bin);
 
-      const paxCols = [
-        { c: 0xe11d48, h: 0x451a03 },
-        { c: 0x2563eb, h: 0xf59e0b },
-        { c: 0xf59e0b, h: 0x1e293b }
-      ];
-      paxCols.forEach(({ c, h }, pi) => {
-        const p = this._createPerson3D(c, h);
+      const chunkPax = [];
+      WAIT_PASSENGER_SPECS.forEach((spec, pi) => {
+        const colInt = parseInt(spec.color.replace('#', ''), 16);
+        const hairInt = parseInt(spec.hair.replace('#', ''), 16);
+        const p = this._createPerson3D(colInt, hairInt);
         p.group.position.set(8.2, 0.14, -0.9 + pi * 1.25);
         p.group.rotation.y = -Math.PI / 2;
         stop.add(p.group);
         this.waitingPeople.push({ ...p, waveOffset: pi * 1.7 });
+        chunkPax.push(p.group);
       });
+      this.chunkWaitingGroups.push(chunkPax);
 
       g.add(stop);
       this.world.add(g);
@@ -812,6 +822,7 @@ export class Renderer3D {
   _rebuildRealWorld(route) {
     this.builtRealTrackId = route.id;
     this.realOccluders = [];
+    this.realStopWaitingGroups = [];
     while (this.realWorldRoot.children.length) {
       this.realWorldRoot.remove(this.realWorldRoot.children[0]);
     }
@@ -895,13 +906,17 @@ export class Renderer3D {
       plants.position.set(8.9, 3.12, 0.4);
       stopGroup.add(plants);
 
-      const p1 = this._createPerson3D(0xe11d48, 0x451a03);
-      p1.group.position.set(8.3, 0.08, -0.4);
-      p1.group.rotation.y = -Math.PI / 2;
-      const p2 = this._createPerson3D(0x2563eb, 0xf59e0b);
-      p2.group.position.set(8.3, 0.08, 0.9);
-      p2.group.rotation.y = -Math.PI / 2;
-      stopGroup.add(p1.group, p2.group);
+      const realPax = [];
+      WAIT_PASSENGER_SPECS.forEach((spec, pi) => {
+        const colInt = parseInt(spec.color.replace('#', ''), 16);
+        const hairInt = parseInt(spec.hair.replace('#', ''), 16);
+        const p = this._createPerson3D(colInt, hairInt);
+        p.group.position.set(8.3, 0.08, -1.0 + pi * 1.15);
+        p.group.rotation.y = -Math.PI / 2;
+        stopGroup.add(p.group);
+        realPax.push(p.group);
+      });
+      this.realStopWaitingGroups.push(realPax);
 
       const lm = this._createLandmark3D(st.landmark);
       lm.position.set(17.5, 0, 0);
@@ -1633,9 +1648,31 @@ export class Renderer3D {
     }
 
     const modZ = ((totalZ % this.chunkLen) + this.chunkLen) % this.chunkLen;
+    const baseSeg = Math.floor(state.distanceM / STOP_DISTANCE_M);
     this.chunks.forEach((c, idx) => {
       c.position.z = modZ - idx * this.chunkLen;
+      // Show only remaining waiting passengers at each straight-track stop!
+      const stopSeg = baseSeg + idx;
+      const stopKey = `straight_${route.id}_${stopSeg}_${ta.reversed}`;
+      const rem = getWaitingCountForKey(stopKey);
+      const paxList = this.chunkWaitingGroups[idx];
+      if (paxList) {
+        paxList.forEach((grp, pi) => {
+          grp.visible = pi < rem;
+        });
+      }
     });
+
+    // Show only remaining waiting passengers at each real-track 3D stop!
+    if (isRealTrack) {
+      this.realStopWaitingGroups.forEach((paxList, stIdx) => {
+        const key = `real_${route.id}_${stIdx}_${ta.lastCompletedLap}`;
+        const rem = getWaitingCountForKey(key);
+        paxList.forEach((grp, pi) => {
+          grp.visible = pi < rem;
+        });
+      });
+    }
 
     this.cyclists.forEach((c) => {
       c.mesh.position.z += state.speedMs * 0.015 + c.speed;

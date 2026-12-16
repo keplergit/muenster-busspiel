@@ -1,11 +1,15 @@
 import { BUS_TYPES, ROUTES } from './routes.js';
 import {
   STOP_DISTANCE_M,
+  getActiveStopKey,
   getCurrentRoute,
   getNextStopName,
+  getWaitingCountForKey,
   isNearStop,
+  resetStopWaiting,
   spawnDoorActor,
-  state
+  state,
+  takeWaitingPassengerForKey
 } from './state.js';
 import { audio } from './audio.js';
 import { DepotRenderer } from './depotView.js';
@@ -98,6 +102,7 @@ ROUTES.forEach((route, idx) => {
     state.distanceM = 0;
     state.lastStopSegment = -1;
     state.lastAutoAnnouncedKey = '';
+    resetStopWaiting();
     if (route.isNightRoute) {
       state.night = true;
       state.light = true;
@@ -170,6 +175,7 @@ trackChips.forEach((chip) => {
     state.busYaw = 0;
     state.lastAutoAnnouncedKey = '';
     state.turnaround.lastCompletedLap = 0;
+    resetStopWaiting();
     minimapCanvas.classList.toggle('hidden', state.mode === 'depot' || state.trackMode !== 'real');
     audio.switchClick();
     updateUI();
@@ -330,19 +336,29 @@ function toggleDoors() {
 
     if (isNearStop()) {
       const stopName = getNextStopName();
-      showToast(`👋 Halt ${stopName}. Erst aussteigen, dann einsteigen!`);
-      // Board passengers right after alighting passenger steps out!
-      setTimeout(() => {
-        if (state.doorsOpen) spawnDoorActor('board');
-      }, willAlight ? 900 : 200);
-      setTimeout(() => {
-        if (state.doorsOpen) spawnDoorActor('board');
-      }, willAlight ? 1650 : 950);
+      const stopKey = getActiveStopKey();
+      const waitingNow = getWaitingCountForKey(stopKey);
+
+      if (waitingNow > 0) {
+        showToast(
+          willAlight
+            ? `👋 Halt ${stopName}. Erst aussteigen, dann einsteigen!`
+            : `👋 Halt ${stopName}. Alle bitte einsteigen!`
+        );
+        // Board ALL waiting passengers at this stop one by one – each vanishes from the stop as they walk in!
+        const startDelay = willAlight ? 850 : 180;
+        for (let bi = 0; bi < waitingNow; bi++) {
+          setTimeout(() => {
+            if (!state.doorsOpen) return;
+            const spec = takeWaitingPassengerForKey(stopKey);
+            if (spec) spawnDoorActor('board', spec);
+          }, startDelay + bi * 650);
+        }
+      } else {
+        showToast(`👋 Halt ${stopName}. Alle sind schon eingestiegen!`);
+      }
     } else {
-      showToast('🚪 Türen offen. Erst aussteigen, dann einsteigen!');
-      setTimeout(() => {
-        if (state.doorsOpen) spawnDoorActor('board');
-      }, willAlight ? 950 : 250);
+      showToast('🚪 Türen offen.');
     }
   } else {
     showToast('🚪 Türen schließen. Gute Fahrt!');

@@ -1,5 +1,12 @@
 import { BUS_TYPES } from './routes.js';
-import { getCurrentRoute, isNearStop, STOP_DISTANCE_M, state } from './state.js';
+import {
+  STOP_DISTANCE_M,
+  WAIT_PASSENGER_SPECS,
+  getCurrentRoute,
+  getWaitingCountForKey,
+  isNearStop,
+  state
+} from './state.js';
 import { drawBus2D, roundRect } from './bus2dDraw.js';
 import { getRealTrack, sampleRealTrack } from './realTrack.js';
 import { trafficVehicles } from './traffic.js';
@@ -519,22 +526,21 @@ export class Renderer2D {
       ctx.font = '800 11px system-ui, sans-serif';
       ctx.fillText(stopName.slice(0, 21), sx - 66, roadTop - 103);
 
-      // Animated waiting passengers (wave when bus approaches!)
+      // Animated waiting passengers (only those who haven't boarded yet!)
       const busClose = Math.abs(sx - doorScreenX) < 180;
-      const waitSpecs = [
-        { dx: -44, color: '#e11d48', hair: '#451a03' },
-        { dx: -22, color: '#2563eb', hair: '#f59e0b' },
-        { dx: 0, color: '#f59e0b', hair: '#1e293b' }
-      ];
-      waitSpecs.forEach((p, idx) => {
-        drawPerson2D(ctx, sx + p.dx, roadTop - 18, {
+      const stopKey = `straight_${route.id}_${s}_${isRev}`;
+      const remaining = getWaitingCountForKey(stopKey);
+      const waitDxs = [-44, -22, 0];
+      for (let idx = 0; idx < remaining; idx++) {
+        const p = WAIT_PASSENGER_SPECS[idx];
+        drawPerson2D(ctx, sx + waitDxs[idx], roadTop - 18, {
           color: p.color,
           hair: p.hair,
           walking: false,
           waving: busClose && idx === 0,
           tick: state.tick + idx * 14
         });
-      });
+      }
     }
 
     // Animated Münster Cyclist (Leeze!) riding on the red bike path
@@ -915,7 +921,7 @@ export class Renderer2D {
       park: '🌳 Stadtpark'
     };
 
-    track.stops.forEach((st) => {
+    track.stops.forEach((st, stIdx) => {
       const sp = sampleRealTrack(track, st.dist, false);
       const sx = sp.x + sp.rx * 8.6;
       const sz = sp.z + sp.rz * 8.6;
@@ -957,11 +963,15 @@ export class Renderer2D {
       ctx.textAlign = 'center';
       ctx.fillText('H', hxPos, hzPos + 0.55);
 
-      // Waiting cute passengers at stop
-      for (let wi = -1; wi <= 1; wi += 2) {
-        const wx = sp.x + sp.rx * 7.6 + sp.tx * wi * 1.1;
-        const wz = sp.z + sp.rz * 7.6 + sp.tz * wi * 1.1;
-        ctx.fillStyle = wi < 0 ? '#e11d48' : '#2563eb';
+      // Waiting passengers at stop (disappear as they board the bus!)
+      const realKey = `real_${route.id}_${stIdx}_${state.turnaround.lastCompletedLap}`;
+      const remTop = getWaitingCountForKey(realKey);
+      const offsetsTop = [-1.4, 0, 1.4];
+      for (let wi = 0; wi < remTop; wi++) {
+        const p = WAIT_PASSENGER_SPECS[wi];
+        const wx = sp.x + sp.rx * 7.6 + sp.tx * offsetsTop[wi];
+        const wz = sp.z + sp.rz * 7.6 + sp.tz * offsetsTop[wi];
+        ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.arc(wx, wz, 0.55, 0, Math.PI * 2);
         ctx.fill();
