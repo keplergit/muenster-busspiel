@@ -1621,8 +1621,16 @@ export class Renderer3D {
     }
 
     const totalZ = state.distanceM * UNITS_PER_METER;
-    this.roadTex.offset.y = totalZ * 0.055;
-    this.bikeTex.offset.y = totalZ * 0.042;
+    if (!isRealTrack) {
+      // Scroll straight-mode ground textures at exact world speed so road, bike lane, sidewalk & grass stay anchored!
+      this.roadTex.offset.y = totalZ * (24 / 500);
+      this.bikeTex.offset.y = totalZ * (18 / 500);
+      this.sidewalkTex.offset.y = totalZ * (32 / 500);
+      this.grassTex.offset.y = totalZ * (36 / 500);
+    } else {
+      this.grassTex.offset.y = 0;
+      this.sidewalkTex.offset.y = 0;
+    }
 
     const modZ = ((totalZ % this.chunkLen) + this.chunkLen) % this.chunkLen;
     this.chunks.forEach((c, idx) => {
