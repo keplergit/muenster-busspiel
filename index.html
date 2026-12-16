@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#005ca9" />
+  <title>Münster Kinderhaus Busspiel</title>
+  <link rel="manifest" href="./public/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./public/icon.svg" />
+  <link rel="stylesheet" href="./src/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Mode Switcher Bar -->
+    <header class="mode-bar">
+      <div class="brand-chip">
+        <span class="brand-badge">STADTWERKE MS</span>
+        <span class="brand-title">Kinderhaus Busspiel</span>
+      </div>
+
+      <nav class="mode-switch" aria-label="Ansicht wechseln">
+        <button class="mode-btn active" data-mode="depot" id="modeDepot">🏠 Depot</button>
+        <button class="mode-btn" data-mode="2d" id="mode2d">🖼️ 2D-Fahrt</button>
+        <button class="mode-btn" data-mode="3d" id="mode3d">🧊 3D-Fahrt</button>
+      </nav>
+
+      <div class="cam-switch" id="trackSwitchBar" aria-label="Strecken-Variante">
+        <button class="cam-chip active" data-track="straight">🛣️ Gerade</button>
+        <button class="cam-chip" data-track="real">🗺️ Echte Strecke</button>
+      </div>
+
+      <div class="cam-switch hidden" id="camSwitchBar" aria-label="3D Kamera">
+        <button class="cam-chip active" data-cam="chase">🎥 Hinten</button>
+        <button class="cam-chip" data-cam="side">🚌 Seite</button>
+        <button class="cam-chip" data-cam="cockpit">👀 Fahrer</button>
+        <button class="cam-chip hidden" id="btnLookRight">👉 Rechts gucken</button>
+      </div>
+    </header>
+
+    <!-- Main Viewport Area -->
+    <main class="stage-area">
+      <!-- 1. DEPOT VIEW -->
+      <section class="view view-depot active" id="viewDepot">
+        <div class="depot-stage-wrap">
+          <canvas id="depotCanvas"></canvas>
+          <div class="depot-status-pill" id="depotStatusPill">⚡ E-Bus • Linie 16 ab Eimermacherweg</div>
+        </div>
+
+        <div class="depot-panels">
+          <div class="depot-card">
+            <div class="card-heading">1. Bus aussuchen</div>
+            <div class="bus-grid" id="busGrid">
+              <button class="bus-card selected" data-bus="ebus">
+                <span class="big-ico">⚡🚌</span>
+                <strong>E-Bus</strong>
+                <small>Leise &amp; grün</small>
+              </button>
+              <button class="bus-card" data-bus="gelenk">
+                <span class="big-ico">🚌🔗🚌</span>
+                <strong>Gelenkbus</strong>
+                <small>Extra lang</small>
+              </button>
+              <button class="bus-card" data-bus="solo">
+                <span class="big-ico">🚌</span>
+                <strong>Solo-Bus</strong>
+                <small>Klassisch MS</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="depot-card">
+            <div class="card-heading">2. Linie ab Eimermacherweg, Kinderhaus &amp; Ring</div>
+            <div class="route-grid" id="routeGrid"></div>
+          </div>
+        </div>
+
+        <div class="depot-footer">
+          <div class="depot-toys">
+            <button class="toy-btn" id="btnDepotWash">🧼 Waschstraße</button>
+            <button class="toy-btn" id="btnDepotCharge">⚡ E-Ladestation</button>
+            <button class="toy-btn" id="btnDepotHonk">📯 Hupen-Test</button>
+          </div>
+          <div class="depot-go-group">
+            <button class="go-btn go-2d" id="btnGo2D">▶ In 2D losfahren</button>
+            <button class="go-btn go-3d" id="btnGo3D">▶ In 3D losfahren</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. DRIVE VIEW (Shared HUD + 2D Canvas OR 3D WebGL + Shared Touch Cockpit) -->
+      <section class="view view-drive" id="viewDrive">
+        <div class="drive-viewport">
+          <canvas id="canvas2d" class="drive-canvas"></canvas>
+          <div id="container3d" class="drive-canvas hidden"></div>
+
+          <!-- Shared HUD Overlay -->
+          <div class="hud-overlay">
+            <div class="led-matrix">
+              <span class="led-line-num" id="hudLineNum">16</span>
+              <div class="led-text-col">
+                <span class="led-dest" id="hudDest">Eimermacherweg → Mecklenbeck</span>
+                <span class="led-next" id="hudNextStop">Nächster Halt: Eimermacherweg</span>
+              </div>
+            </div>
+
+            <div class="hud-right">
+              <div class="hud-chip" id="hudPassengers">👥 3</div>
+              <div class="hud-chip" id="hudBattery">🔋 92%</div>
+            </div>
+          </div>
+
+          <div class="stop-indicator" id="hudStopLamp">STOP</div>
+          <div class="break-banner hidden" id="breakBanner">🚽 Busfahrer-Pause an der Endhaltestelle!</div>
+          <canvas id="minimapCanvas" class="minimap-canvas hidden" width="164" height="164"></canvas>
+          <div class="announce-toast" id="announceToast">🔊 Nächster Halt: Eimermacherweg</div>
+        </div>
+
+        <!-- Shared Kid-Friendly Touch Cockpit -->
+        <div class="cockpit-bar">
+          <!-- Interactive 3D Steering Wheel (shown in 3D mode) -->
+          <div class="steer-cluster hidden" id="steerCluster" aria-label="Lenkrad">
+            <button class="steer-pad" id="btnSteerLeft" aria-label="Nach links lenken">◀</button>
+            <div class="wheel-visual" id="wheelVisual" title="Ziehen zum Lenken">
+              <svg viewBox="0 0 100 100" class="wheel-svg">
+                <circle cx="50" cy="50" r="42" fill="none" stroke="#0f172a" stroke-width="11"/>
+                <circle cx="50" cy="50" r="42" fill="none" stroke="#334155" stroke-width="4" stroke-dasharray="14 8"/>
+                <line x1="12" y1="50" x2="88" y2="50" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/>
+                <line x1="50" y1="50" x2="50" y2="88" stroke="#1e293b" stroke-width="9" stroke-linecap="round"/>
+                <circle cx="50" cy="50" r="14" fill="#005ca9" stroke="#f8fafc" stroke-width="3"/>
+                <text x="50" y="54" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="900">MS</text>
+              </svg>
+            </div>
+            <button class="steer-pad" id="btnSteerRight" aria-label="Nach rechts lenken">▶</button>
+          </div>
+
+          <div class="pedals-group">
+            <button class="pedal pedal-brake" id="btnBrake" aria-label="Bremse">
+              <span class="p-ico">🛑</span>
+              <span>BREMSE</span>
+            </button>
+            <button class="pedal pedal-gas" id="btnGas" aria-label="Gas">
+              <span class="p-ico">🟢</span>
+              <span>GAS</span>
+            </button>
+          </div>
+
+          <div class="dash-buttons">
+            <button class="dash-btn" id="btnDoors">
+              <span class="d-ico">🚪</span><span>Türen</span>
+            </button>
+            <button class="dash-btn" id="btnHonk">
+              <span class="d-ico">📯</span><span>Hupe</span>
+            </button>
+            <button class="dash-btn" id="btnBlinker">
+              <span class="d-ico">◀▶</span><span>Blinker</span>
+            </button>
+            <button class="dash-btn" id="btnLight">
+              <span class="d-ico">💡</span><span>Licht</span>
+            </button>
+            <button class="dash-btn" id="btnNight">
+              <span class="d-ico">🌙</span><span>Abend</span>
+            </button>
+            <button class="dash-btn" id="btnRain">
+              <span class="d-ico">🌧️</span><span>Regen</span>
+            </button>
+            <button class="dash-btn" id="btnAnnounce">
+              <span class="d-ico">🔊</span><span>Ansage</span>
+            </button>
+            <button class="dash-btn" id="btnTurnaround">
+              <span class="d-ico">🔄</span><span>Wenden</span>
+            </button>
+          </div>
+
+          <div class="speedo-box">
+            <div class="speedo-num" id="speedNum">0</div>
+            <div class="speedo-unit">KM/H</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

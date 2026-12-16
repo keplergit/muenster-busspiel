@@ -1,0 +1,17 @@
+{
+  "name": "Münster Kinderhaus Busspiel",
+  "short_name": "Busspiel MS",
+  "description": "Stadtwerke Münster Busspiel rund um Eimermacherweg, Kinderhaus und Ringlinien",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#1e293b",
+  "theme_color": "#005ca9",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
