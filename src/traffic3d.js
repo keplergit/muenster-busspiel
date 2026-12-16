@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createRoundedBoxGeometry } from './geo3d.js';
 
 /**
  * Creates detailed 3D models for oncoming Münster traffic:
@@ -48,14 +49,13 @@ export function createTrafficVehicle3D(vehicle) {
     const bodyCol = isPol ? 0xe2e8f0 : parseInt(vehicle.color.replace('#', ''), 16);
     const bodyMat = new THREE.MeshStandardMaterial({ color: bodyCol, roughness: 0.3, metalness: 0.25 });
 
-    // Lower body
-    const lower = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.68, 4.3), bodyMat);
+    // Rounded aerodynamic car body & cabin
+    const lower = new THREE.Mesh(createRoundedBoxGeometry(1.92, 0.7, 4.35, 0.16, 3), bodyMat);
     lower.position.set(0, 0.72, 0);
     lower.castShadow = true;
     g.add(lower);
 
-    // Cabin
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.58, 2.2), bodyMat);
+    const cabin = new THREE.Mesh(createRoundedBoxGeometry(1.66, 0.62, 2.25, 0.18, 3), bodyMat);
     cabin.position.set(0, 1.32, 0.15);
     cabin.castShadow = true;
     g.add(cabin);
@@ -102,10 +102,10 @@ export function createTrafficVehicle3D(vehicle) {
     const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
     const yelMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 });
 
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.75, 1.9), whiteMat);
+    const cab = new THREE.Mesh(createRoundedBoxGeometry(2.12, 1.78, 1.95, 0.18, 3), whiteMat);
     cab.position.set(0, 1.35, -2.0);
     cab.castShadow = true;
-    const box = new THREE.Mesh(new THREE.BoxGeometry(2.28, 2.15, 4.1), whiteMat);
+    const box = new THREE.Mesh(createRoundedBoxGeometry(2.3, 2.16, 4.12, 0.14, 3), whiteMat);
     box.position.set(0, 1.62, 0.95);
     box.castShadow = true;
     const stripeR = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.34, 4.14), redMat);
@@ -138,7 +138,7 @@ export function createTrafficVehicle3D(vehicle) {
     const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
     const shutterMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.5, roughness: 0.35 });
 
-    const body = new THREE.Mesh(new THREE.BoxGeometry(2.45, 2.3, 7.6), redMat);
+    const body = new THREE.Mesh(createRoundedBoxGeometry(2.46, 2.32, 7.62, 0.16, 3), redMat);
     body.position.set(0, 1.72, 0);
     body.castShadow = true;
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.49, 0.34, 7.64), whiteMat);
@@ -181,13 +181,13 @@ export function createTrafficVehicle3D(vehicle) {
     const orangeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 });
     const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
 
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.35, 2.1, 2.0), orangeMat);
+    const cab = new THREE.Mesh(createRoundedBoxGeometry(2.36, 2.12, 2.02, 0.18, 3), orangeMat);
     cab.position.set(0, 1.6, -2.6);
     cab.castShadow = true;
     const wind = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.95, 0.1), glassMat);
     wind.position.set(0, 1.98, -3.62);
 
-    const compactor = new THREE.Mesh(new THREE.BoxGeometry(2.42, 2.35, 4.4), whiteMat);
+    const compactor = new THREE.Mesh(createRoundedBoxGeometry(2.44, 2.36, 4.42, 0.15, 3), whiteMat);
     compactor.position.set(0, 1.82, 0.65);
     compactor.castShadow = true;
     const stripeO = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.58, 4.44), orangeMat);
@@ -213,12 +213,12 @@ export function createTrafficVehicle3D(vehicle) {
     const cabMat = new THREE.MeshStandardMaterial({ color: cabCol, roughness: 0.35 });
     const boxMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.5 });
 
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.35, 2.15, 2.1), cabMat);
+    const cab = new THREE.Mesh(createRoundedBoxGeometry(2.36, 2.16, 2.12, 0.18, 3), cabMat);
     cab.position.set(0, 1.62, -2.7);
     cab.castShadow = true;
     const wind = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.95, 0.1), glassMat);
     wind.position.set(0, 2.0, -3.76);
-    const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.48, 2.65, 5.6), boxMat);
+    const cargo = new THREE.Mesh(createRoundedBoxGeometry(2.48, 2.66, 5.62, 0.12, 2), boxMat);
     cargo.position.set(0, 1.98, 1.2);
     cargo.castShadow = true;
     g.add(cab, wind, cargo);
@@ -233,14 +233,14 @@ export function createTrafficVehicle3D(vehicle) {
     // Oncoming Stadtwerke Münster Bus!
     const swBlue = new THREE.MeshStandardMaterial({ color: 0x005ca9, roughness: 0.28, metalness: 0.18 });
     const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35 });
-    const lower = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.2, 8.8), swBlue);
+    const lower = new THREE.Mesh(createRoundedBoxGeometry(2.52, 1.22, 8.85, 0.16, 3), swBlue);
     lower.position.set(0, 1.06, 0);
     lower.castShadow = true;
-    const upper = new THREE.Mesh(new THREE.BoxGeometry(2.48, 1.2, 8.7), darkMat);
+    const upper = new THREE.Mesh(createRoundedBoxGeometry(2.48, 1.22, 8.75, 0.14, 3), darkMat);
     upper.position.set(0, 2.24, 0);
     const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.98, 7.8), glassMat);
     sideGlass.position.set(0, 2.24, 0);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.22, 8.6), whiteMat);
+    const roof = new THREE.Mesh(createRoundedBoxGeometry(2.42, 0.28, 8.65, 0.12, 3), whiteMat);
     roof.position.set(0, 2.94, 0);
     const led = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.24, 0.08), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     led.position.set(0, 2.72, -4.4);

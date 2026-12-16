@@ -9,10 +9,14 @@ import {
   createBikeLaneTexture,
   createBrickTexture,
   createBusSideBrandingTexture,
+  createGrassTexture,
   createLedMatrixTexture,
   createRoadTexture,
+  createRoofTileTexture,
+  createSidewalkTexture,
   createStopSignTexture
 } from './textures3d.js';
+import { createRoundedBoxGeometry } from './geo3d.js';
 
 const UNITS_PER_METER = 0.45; // 120m = 54 3D units
 
@@ -100,6 +104,10 @@ export class Renderer3D {
 
     this.roadTex = createRoadTexture();
     this.bikeTex = createBikeLaneTexture();
+    this.grassTex = createGrassTexture();
+    this.sidewalkTex = createSidewalkTexture();
+    this.roofTileRedTex = createRoofTileTexture('#99381f');
+    this.roofTileDarkTex = createRoofTileTexture('#3b4859');
     this.brickTexRed = createBrickTexture('#9e472a', '#d8d0c8');
     this.brickTexWarm = createBrickTexture('#b5653b', '#e2dcd5');
 
@@ -168,7 +176,7 @@ export class Renderer3D {
   _buildStaticGround() {
     const grass = new THREE.Mesh(
       new THREE.PlaneGeometry(240, 500),
-      new THREE.MeshStandardMaterial({ color: 0x4ca65c, roughness: 0.95 })
+      new THREE.MeshStandardMaterial({ map: this.grassTex, roughness: 0.96 })
     );
     grass.rotation.x = -Math.PI / 2;
     grass.position.y = -0.04;
@@ -185,7 +193,7 @@ export class Renderer3D {
 
     const curbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
     const bikeMat = new THREE.MeshStandardMaterial({ map: this.bikeTex, roughness: 0.85 });
-    const walkMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.9 });
+    const walkMat = new THREE.MeshStandardMaterial({ map: this.sidewalkTex, roughness: 0.9 });
 
     [-1, 1].forEach((dir) => {
       const curb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 500), curbMat);
@@ -232,8 +240,8 @@ export class Renderer3D {
     const brickMat1 = new THREE.MeshStandardMaterial({ map: this.brickTexRed, roughness: 0.88 });
     const brickMat2 = new THREE.MeshStandardMaterial({ map: this.brickTexWarm, roughness: 0.88 });
     const plasterMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.9 });
-    const roofTileRed = new THREE.MeshStandardMaterial({ color: 0x99381f, roughness: 0.85 });
-    const roofTileDark = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.82 });
+    const roofTileRed = new THREE.MeshStandardMaterial({ map: this.roofTileRedTex, roughness: 0.85 });
+    const roofTileDark = new THREE.MeshStandardMaterial({ map: this.roofTileDarkTex, roughness: 0.82 });
     const winFrameMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
     const winGlassMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.12, metalness: 0.45 });
     const doorMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.75 });
@@ -825,7 +833,7 @@ export class Renderer3D {
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(3200, 3200),
-      new THREE.MeshStandardMaterial({ color: 0x4ca65c, roughness: 0.96 })
+      new THREE.MeshStandardMaterial({ map: this.grassTex, roughness: 0.96 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(
@@ -1084,7 +1092,7 @@ export class Renderer3D {
       lowerBody.receiveShadow = true;
       sec.add(lowerBody);
 
-      const upperFrame = new THREE.Mesh(new THREE.BoxGeometry(2.54, 1.24, len - 0.06), darkMaskMat);
+      const upperFrame = new THREE.Mesh(createRoundedBoxGeometry(2.54, 1.24, len - 0.06, 0.14, 3), darkMaskMat);
       upperFrame.position.set(0, 2.26, zCenter);
       upperFrame.castShadow = true;
       sec.add(upperFrame);
@@ -1093,15 +1101,9 @@ export class Renderer3D {
       sideGlass.position.set(0, 2.26, zCenter);
       sec.add(sideGlass);
 
-      // Rounded roof rails (eliminates boxy 90° edges along top of bus!)
-      [-1.22, 1.22].forEach((rx) => {
-        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, len - 0.18, 12), swRoofWhiteMat);
-        rail.rotation.x = Math.PI / 2;
-        rail.position.set(rx, 2.92, zCenter);
-        sec.add(rail);
-      });
-      const roofCap = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.3, len - 0.18), swRoofWhiteMat);
-      roofCap.position.set(0, 2.92, zCenter);
+      // Smoothly beveled eCitaro roof cap
+      const roofCap = new THREE.Mesh(createRoundedBoxGeometry(2.5, 0.32, len - 0.12, 0.14, 3), swRoofWhiteMat);
+      roofCap.position.set(0, 2.94, zCenter);
       roofCap.castShadow = true;
       sec.add(roofCap);
 
@@ -1161,7 +1163,7 @@ export class Renderer3D {
         sec.add(emblem);
 
         // Rounded lower bumper + license plate
-        const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.34, 0.26), swBlueMat);
+        const bumper = new THREE.Mesh(createRoundedBoxGeometry(2.56, 0.36, 0.28, 0.1, 3), swBlueMat);
         bumper.position.set(0, 0.62, frontZ - 0.08);
         sec.add(bumper);
 
@@ -1253,26 +1255,26 @@ export class Renderer3D {
       }
 
       if (hasRoofPack) {
-        const fairing = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.34, len - 2.0), swRoofWhiteMat);
+        const fairing = new THREE.Mesh(createRoundedBoxGeometry(2.08, 0.36, len - 1.95, 0.12, 3), swRoofWhiteMat);
         fairing.position.set(0, 3.22, zCenter + 0.3);
         fairing.castShadow = true;
         sec.add(fairing);
 
         const accentBar = new THREE.Mesh(
-          new THREE.BoxGeometry(2.08, 0.1, len - 2.0),
+          createRoundedBoxGeometry(2.1, 0.1, len - 2.0, 0.04, 2),
           new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.4 })
         );
         accentBar.position.set(0, 3.12, zCenter + 0.3);
         sec.add(accentBar);
 
-        const pantoBase = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.9), darkMaskMat);
+        const pantoBase = new THREE.Mesh(createRoundedBoxGeometry(0.92, 0.12, 0.92, 0.04, 2), darkMaskMat);
         pantoBase.position.set(0, 3.44, zCenter - len / 2 + 2.2);
         sec.add(pantoBase);
         const pantoArm = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.07, 0.12), rimMat);
         pantoArm.position.set(0, 3.62, zCenter - len / 2 + 2.2);
         sec.add(pantoArm);
       } else {
-        const acPod = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.28, 2.4), swRoofWhiteMat);
+        const acPod = new THREE.Mesh(createRoundedBoxGeometry(1.74, 0.3, 2.45, 0.12, 3), swRoofWhiteMat);
         acPod.position.set(0, 3.18, zCenter);
         sec.add(acPod);
       }

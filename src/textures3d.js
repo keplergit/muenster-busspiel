@@ -124,6 +124,115 @@ export function createBrickTexture(baseHex = '#a64b2a', mortarHex = '#d6cfc7') {
   return tex;
 }
 
+export function createGrassTexture() {
+  const c = makeCanvas(512, 512);
+  const ctx = c.getContext('2d');
+
+  // Rich meadow base
+  ctx.fillStyle = '#4a9e56';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Organic grass patches & clover shading
+  for (let i = 0; i < 450; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const r = 10 + Math.random() * 26;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(60, 145, 72, 0.22)' : 'rgba(105, 185, 92, 0.2)';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Fine grass blade strokes
+  for (let i = 0; i < 4800; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(34, 110, 48, 0.4)' : 'rgba(134, 212, 118, 0.35)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (Math.random() - 0.5) * 4, y - 4 - Math.random() * 5);
+    ctx.stroke();
+  }
+
+  // Tiny sparse white daisies & yellow buttercups
+  for (let i = 0; i < 38; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(254, 240, 138, 0.85)' : 'rgba(255, 255, 255, 0.82)';
+    ctx.beginPath();
+    ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(36, 36);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createRoofTileTexture(baseHex = '#9c3a20') {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+
+  const rows = 12;
+  const cols = 10;
+  const rh = 256 / rows;
+  const cw = 256 / cols;
+
+  for (let r = 0; r < rows; r++) {
+    const off = (r % 2) * (cw / 2);
+    for (let col = -1; col <= cols; col++) {
+      const tx = col * cw + off;
+      const ty = r * rh;
+      // Scalloped clay roof tile shading
+      const grad = ctx.createLinearGradient(tx, ty, tx, ty + rh);
+      grad.addColorStop(0, 'rgba(255,255,255,0.14)');
+      grad.addColorStop(0.75, 'rgba(0,0,0,0.04)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.28)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(tx, ty, cw - 1, rh - 1);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createSidewalkTexture() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(0, 0, 256, 256);
+
+  const step = 64;
+  for (let y = 0; y < 256; y += step) {
+    for (let x = 0; x < 256; x += step) {
+      const shade = ((x + y) % 128 === 0) ? 0.03 : -0.02;
+      ctx.fillStyle = shade > 0 ? `rgba(255,255,255,${shade})` : `rgba(15,23,42,${-shade})`;
+      ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, step, step);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 32);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createLedMatrixTexture(lineNum, destText) {
   const c = makeCanvas(512, 96);
   const ctx = c.getContext('2d');
