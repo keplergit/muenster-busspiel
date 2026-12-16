@@ -58,6 +58,9 @@ export class Renderer3D {
     this.waitingPeople = [];
     this.doorActorMeshes = new Map();
     this.trafficMeshes = new Map();
+    this.straightOccluders = [];
+    this.realOccluders = [];
+    this._occPos = new THREE.Vector3();
     this.mirrorStatusMat = null;
     this.lookRightLerp = 0;
     this.breakArea = null;
@@ -347,6 +350,7 @@ export class Renderer3D {
 
           house.position.set(hx, 0, zOff);
           g.add(house);
+          if (side === 1) this.straightOccluders.push(house);
         }
       });
 
@@ -372,6 +376,7 @@ export class Renderer3D {
 
           tree.position.set(tx, 0, tz + (side === 0 ? 4 : -4));
           g.add(tree);
+          if (side === 1) this.straightOccluders.push(tree);
         }
       });
 
@@ -798,6 +803,7 @@ export class Renderer3D {
 
   _rebuildRealWorld(route) {
     this.builtRealTrackId = route.id;
+    this.realOccluders = [];
     while (this.realWorldRoot.children.length) {
       this.realWorldRoot.remove(this.realWorldRoot.children[0]);
     }
@@ -893,6 +899,7 @@ export class Renderer3D {
       lm.position.set(17.5, 0, 0);
       lm.rotation.y = Math.PI / 2;
       stopGroup.add(lm);
+      this.realOccluders.push(lm);
 
       stopGroup.position.set(pose.x, 0, pose.z);
       stopGroup.rotation.y = pose.yaw;
@@ -919,6 +926,7 @@ export class Renderer3D {
         tree.add(trunk, crown);
         tree.position.set(tx, 0, tz);
         this.realWorldRoot.add(tree);
+        this.realOccluders.push(tree);
       }
 
       if (i % 18 === 0) {
@@ -935,6 +943,7 @@ export class Renderer3D {
           house.position.set(hx, 0, hz);
           house.rotation.y = Math.atan2(-s.tx, -s.tz);
           this.realWorldRoot.add(house);
+          this.realOccluders.push(house);
         }
       }
     }
@@ -1808,6 +1817,36 @@ export class Renderer3D {
       const lookX = bx - 0.45 + this.lookRightLerp * 14.5;
       const lookZ = frontZ - 40 + this.lookRightLerp * 41.5;
       this.camera.lookAt(lookX, 1.82, lookZ);
+    }
+
+    // Auto-hide houses, landmarks & trees blocking the 3D Side Camera's view of the bus & stop!
+    const occluders = isRealTrack ? this.realOccluders : this.straightOccluders;
+    if (state.cam3d === 'side') {
+      this.scene.updateMatrixWorld();
+      const camX = this.camera.position.x;
+      const camZ = this.camera.position.z;
+      const busX = this.busRoot.position.x;
+      const busZ = this.busRoot.position.z;
+      const abX = busX - camX;
+      const abZ = busZ - camZ;
+      const abLenSq = abX * abX + abZ * abZ || 1;
+
+      for (let i = 0; i < occluders.length; i++) {
+        const obj = occluders[i];
+        this._occPos.setFromMatrixPosition(obj.matrixWorld);
+        const apX = this._occPos.x - camX;
+        const apZ = this._occPos.z - camZ;
+        const t = Math.max(0, Math.min(1, (apX * abX + apZ * abZ) / abLenSq));
+        const cx = camX + abX * t;
+        const cz = camZ + abZ * t;
+        const distSq = (this._occPos.x - cx) * (this._occPos.x - cx) + (this._occPos.z - cz) * (this._occPos.z - cz);
+        // Hide if object sits near the camera-to-bus sightline (radius ~14m)
+        obj.visible = !(t < 0.88 && distSq < 196);
+      }
+    } else {
+      for (let i = 0; i < occluders.length; i++) {
+        occluders[i].visible = true;
+      }
     }
 
     this.renderer.render(this.scene, this.camera);
