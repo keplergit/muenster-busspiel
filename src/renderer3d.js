@@ -805,34 +805,56 @@ export class Renderer3D {
     const track = getRealTrack(route.id);
     const samples = track.samples;
 
+    // Helper: check minimum distance from any point to the entire road centerline
+    // so NO tree, house, or landmark EVER spawns overlapping another part of the road!
+    const isClearOfRoad = (px, pz, minDist) => {
+      const minSq = minDist * minDist;
+      for (let k = 0; k < samples.length; k += 2) {
+        const dx = px - samples[k].x;
+        const dz = pz - samples[k].z;
+        if (dx * dx + dz * dz < minSq) return false;
+      }
+      return true;
+    };
+
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(1400, 1400),
+      new THREE.PlaneGeometry(3200, 3200),
       new THREE.MeshStandardMaterial({ color: 0x4ca65c, roughness: 0.96 })
     );
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.08;
+    ground.position.set(
+      (track.bounds.minX + track.bounds.maxX) / 2,
+      -0.12,
+      (track.bounds.minZ + track.bounds.maxZ) / 2
+    );
     ground.receiveShadow = true;
     this.realWorldRoot.add(ground);
 
+    // Non-overlapping adjacent ribbons (asphalt -> white curbs -> Münster red bike paths -> sidewalks)
     const roadTex = createRoadTexture();
     roadTex.repeat.set(1, 1);
     const roadMesh = new THREE.Mesh(
-      this._buildRibbonGeometry(samples, -5.6, 5.6, 0.04, 0.06),
+      this._buildRibbonGeometry(samples, -5.4, 5.4, 0.03, 0.06),
       new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.86, side: THREE.DoubleSide })
     );
     roadMesh.receiveShadow = true;
     this.realWorldRoot.add(roadMesh);
 
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.8, side: THREE.DoubleSide });
+    const leftCurb = new THREE.Mesh(this._buildRibbonGeometry(samples, -5.75, -5.4, 0.07, 0.06), curbMat);
+    const rightCurb = new THREE.Mesh(this._buildRibbonGeometry(samples, 5.4, 5.75, 0.07, 0.06), curbMat);
+    this.realWorldRoot.add(leftCurb, rightCurb);
+
     const bikeTex = createBikeLaneTexture();
     bikeTex.repeat.set(1, 1);
     const bikeMat = new THREE.MeshStandardMaterial({ map: bikeTex, roughness: 0.85, side: THREE.DoubleSide });
-    const leftBike = new THREE.Mesh(this._buildRibbonGeometry(samples, -7.5, -5.7, 0.08, 0.06), bikeMat);
-    const rightBike = new THREE.Mesh(this._buildRibbonGeometry(samples, 5.7, 7.5, 0.08, 0.06), bikeMat);
+    const leftBike = new THREE.Mesh(this._buildRibbonGeometry(samples, -7.45, -5.75, 0.08, 0.06), bikeMat);
+    const rightBike = new THREE.Mesh(this._buildRibbonGeometry(samples, 5.75, 7.45, 0.08, 0.06), bikeMat);
     this.realWorldRoot.add(leftBike, rightBike);
 
     const walkMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.9, side: THREE.DoubleSide });
-    const leftWalk = new THREE.Mesh(this._buildRibbonGeometry(samples, -9.6, -7.5, 0.11, 0.05), walkMat);
-    const rightWalk = new THREE.Mesh(this._buildRibbonGeometry(samples, 7.5, 9.6, 0.11, 0.05), walkMat);
+    const leftWalk = new THREE.Mesh(this._buildRibbonGeometry(samples, -9.4, -7.45, 0.09, 0.05), walkMat);
+    const rightWalk = new THREE.Mesh(this._buildRibbonGeometry(samples, 7.45, 9.4, 0.09, 0.05), walkMat);
     this.realWorldRoot.add(leftWalk, rightWalk);
 
     const shelterFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.4 });
@@ -882,34 +904,38 @@ export class Renderer3D {
     const brickMat = new THREE.MeshStandardMaterial({ map: this.brickTexRed, roughness: 0.88 });
     const roofMat = new THREE.MeshStandardMaterial({ color: 0x99381f, roughness: 0.85 });
 
-    for (let i = 0; i < samples.length; i += 5) {
+    for (let i = 0; i < samples.length; i += 6) {
       const s = samples[i];
-      const side = i % 10 === 0 ? -1 : 1;
-      const tx = s.x + s.rx * side * 12.2;
-      const tz = s.z + s.rz * side * 12.2;
+      const side = i % 12 === 0 ? -1 : 1;
+      const tx = s.x + s.rx * side * 12.6;
+      const tz = s.z + s.rz * side * 12.6;
 
-      const tree = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 2.8, 8), trunkMat);
-      trunk.position.y = 1.4;
-      const crown = new THREE.Mesh(new THREE.SphereGeometry(1.9, 10, 10), leafMat);
-      crown.position.y = 3.6;
-      tree.add(trunk, crown);
-      tree.position.set(tx, 0, tz);
-      this.realWorldRoot.add(tree);
+      if (isClearOfRoad(tx, tz, 11.2)) {
+        const tree = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 2.8, 8), trunkMat);
+        trunk.position.y = 1.4;
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(1.9, 10, 10), leafMat);
+        crown.position.y = 3.6;
+        tree.add(trunk, crown);
+        tree.position.set(tx, 0, tz);
+        this.realWorldRoot.add(tree);
+      }
 
-      if (i % 15 === 0) {
-        const hx = s.x - s.rx * side * 17.5;
-        const hz = s.z - s.rz * side * 17.5;
-        const house = new THREE.Group();
-        const hb = new THREE.Mesh(new THREE.BoxGeometry(7, 5.4, 7.6), brickMat);
-        hb.position.y = 2.7;
-        const hr = new THREE.Mesh(new THREE.ConeGeometry(5.5, 2.6, 4), roofMat);
-        hr.rotation.y = Math.PI / 4;
-        hr.position.y = 6.7;
-        house.add(hb, hr);
-        house.position.set(hx, 0, hz);
-        house.rotation.y = Math.atan2(-s.tx, -s.tz);
-        this.realWorldRoot.add(house);
+      if (i % 18 === 0) {
+        const hx = s.x - s.rx * side * 18.0;
+        const hz = s.z - s.rz * side * 18.0;
+        if (isClearOfRoad(hx, hz, 14.5)) {
+          const house = new THREE.Group();
+          const hb = new THREE.Mesh(new THREE.BoxGeometry(7, 5.4, 7.6), brickMat);
+          hb.position.y = 2.7;
+          const hr = new THREE.Mesh(new THREE.ConeGeometry(5.5, 2.6, 4), roofMat);
+          hr.rotation.y = Math.PI / 4;
+          hr.position.y = 6.7;
+          house.add(hb, hr);
+          house.position.set(hx, 0, hz);
+          house.rotation.y = Math.atan2(-s.tx, -s.tz);
+          this.realWorldRoot.add(house);
+        }
       }
     }
   }

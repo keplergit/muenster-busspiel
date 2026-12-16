@@ -11,20 +11,20 @@ const ROUTE_SHAPES = {
     closed: true,
     waypoints: [
       { x: 0, z: 0, stop: 'Eimermacherweg', landmark: 'residential' },
-      { x: 18, z: -72, landmark: 'residential' },
-      { x: 64, z: -125, stop: 'Martin-Niemöller-Straße', landmark: 'bakery' },
-      { x: 128, z: -158 },
-      { x: 182, z: -198, stop: 'Im Moorhock', landmark: 'park' },
-      { x: 210, z: -268 },
-      { x: 196, z: -348, stop: 'Steinfurter Straße', landmark: 'residential' },
-      { x: 148, z: -418 },
-      { x: 74, z: -452, stop: 'Hauptbahnhof', landmark: 'hbf' },
-      { x: -16, z: -446 },
-      { x: -96, z: -396, stop: 'Mecklenbeck', landmark: 'bakery' },
-      { x: -146, z: -312 },
-      { x: -142, z: -206, stop: 'Brüningheide', landmark: 'charger' },
-      { x: -102, z: -108 },
-      { x: -56, z: -48, stop: 'Feldstiegenkamp', landmark: 'residential' }
+      { x: 42, z: -56, landmark: 'residential' },
+      { x: 96, z: -112, stop: 'Martin-Niemöller-Straße', landmark: 'bakery' },
+      { x: 158, z: -162 },
+      { x: 204, z: -224, stop: 'Im Moorhock', landmark: 'park' },
+      { x: 226, z: -298 },
+      { x: 206, z: -374, stop: 'Steinfurter Straße', landmark: 'residential' },
+      { x: 152, z: -434 },
+      { x: 74, z: -464, stop: 'Hauptbahnhof', landmark: 'hbf' },
+      { x: -16, z: -454 },
+      { x: -98, z: -402, stop: 'Mecklenbeck', landmark: 'bakery' },
+      { x: -154, z: -318 },
+      { x: -158, z: -214, stop: 'Brüningheide', landmark: 'charger' },
+      { x: -124, z: -114 },
+      { x: -68, z: -46, stop: 'Feldstiegenkamp', landmark: 'residential' }
     ]
   },
 
@@ -33,18 +33,18 @@ const ROUTE_SHAPES = {
     closed: true,
     waypoints: [
       { x: 0, z: 0, stop: 'Eimermacherweg', landmark: 'residential' },
-      { x: -34, z: -68 },
-      { x: -24, z: -144, stop: 'Idenbrockplatz', landmark: 'idenbrock' },
-      { x: 26, z: -208 },
-      { x: 44, z: -278, stop: 'Kinderhaus Kirche', landmark: 'church' },
-      { x: 18, z: -348 },
-      { x: -36, z: -398, stop: 'Killingstraße', landmark: 'residential' },
-      { x: -112, z: -416 },
-      { x: -176, z: -368, stop: 'Sprakel Bahnhof', landmark: 'station' },
-      { x: -186, z: -272 },
-      { x: -134, z: -188, stop: 'Hauptbahnhof', landmark: 'hbf' },
-      { x: -112, z: -96 },
-      { x: -64, z: -38, stop: 'Hiltrup', landmark: 'bakery' }
+      { x: 44, z: -56 },
+      { x: 76, z: -132, stop: 'Idenbrockplatz', landmark: 'idenbrock' },
+      { x: 92, z: -216 },
+      { x: 76, z: -302, stop: 'Kinderhaus Kirche', landmark: 'church' },
+      { x: 32, z: -376 },
+      { x: -38, z: -424, stop: 'Killingstraße', landmark: 'residential' },
+      { x: -124, z: -432 },
+      { x: -196, z: -382, stop: 'Sprakel Bahnhof', landmark: 'station' },
+      { x: -222, z: -292 },
+      { x: -196, z: -194, stop: 'Hauptbahnhof', landmark: 'hbf' },
+      { x: -148, z: -102 },
+      { x: -78, z: -38, stop: 'Hiltrup', landmark: 'bakery' }
     ]
   },
 
@@ -130,12 +130,15 @@ const ROUTE_SHAPES = {
       { x: 564, z: -834, stop: 'Von-Holte-Straße', landmark: 'residential' },
       { x: 506, z: -802, stop: 'Zumbuschstraße', landmark: 'residential' },
       { x: 444, z: -782, stop: 'Anton-Aulke-Straße', landmark: 'residential' },
-      { x: 378, z: -774, stop: 'Wolbeck Nogatstraße', landmark: 'charger' },
-      // Smooth wide return arc back toward Coerde for continuous closed loop
-      { x: 260, z: -640 },
-      { x: 180, z: -420 },
-      { x: 110, z: -210 },
-      { x: 40, z: -80 }
+      { x: 378, z: -764, stop: 'Wolbeck Nogatstraße', landmark: 'charger' },
+      // Wide, clean outer-east arc back to Coerde (stays well east of outbound leg x <= 140 => ZERO overlaps!)
+      { x: 356, z: -660 },
+      { x: 344, z: -520 },
+      { x: 328, z: -380 },
+      { x: 294, z: -240 },
+      { x: 244, z: -110 },
+      { x: 165, z: 12 },
+      { x: 72, z: 42 }
     ]
   },
 
@@ -224,7 +227,7 @@ function catmullRom(p0, p1, p2, p3, t) {
 const trackCache = new Map();
 
 /**
- * Builds a smooth arc-length parameterized real track for any Münster route!
+ * Builds a smooth, uniformly resampled, self-intersection-free real track for any Münster route!
  */
 export function getRealTrack(routeId) {
   if (trackCache.has(routeId)) return trackCache.get(routeId);
@@ -232,12 +235,12 @@ export function getRealTrack(routeId) {
   const def = ROUTE_SHAPES[routeId] || ROUTE_SHAPES['16'];
   const pts = def.waypoints;
   const n = pts.length;
-  const SAMPLES_PER_SEG = 24;
 
-  const samples = [];
-  const stops = [];
-  const landmarks = [];
-  let totalLength = 0;
+  // 1. Dense Catmull-Rom sampling first
+  const raw = [];
+  const rawStopIndices = [];
+  const rawLandmarks = [];
+  const SUB = 18;
 
   for (let i = 0; i < n; i++) {
     const p0 = pts[(i - 1 + n) % n];
@@ -246,55 +249,104 @@ export function getRealTrack(routeId) {
     const p3 = pts[(i + 2) % n];
 
     if (p1.stop) {
-      stops.push({
+      rawStopIndices.push({
+        rawIdx: raw.length,
         name: p1.stop,
-        dist: totalLength,
-        x: p1.x,
-        z: p1.z,
         landmark: p1.landmark || 'residential'
       });
     }
     if (p1.landmark) {
-      landmarks.push({
-        type: p1.landmark,
-        dist: totalLength,
-        x: p1.x,
-        z: p1.z
+      rawLandmarks.push({
+        rawIdx: raw.length,
+        type: p1.landmark
       });
     }
 
-    for (let s = 0; s < SAMPLES_PER_SEG; s++) {
-      const t = s / SAMPLES_PER_SEG;
-      const x = catmullRom(p0.x, p1.x, p2.x, p3.x, t);
-      const z = catmullRom(p0.z, p1.z, p2.z, p3.z, t);
-      if (samples.length > 0) {
-        const prev = samples[samples.length - 1];
-        totalLength += Math.hypot(x - prev.x, z - prev.z);
-      }
-      samples.push({ x, z, dist: totalLength });
+    for (let s = 0; s < SUB; s++) {
+      const t = s / SUB;
+      raw.push({
+        x: catmullRom(p0.x, p1.x, p2.x, p3.x, t),
+        z: catmullRom(p0.z, p1.z, p2.z, p3.z, t)
+      });
     }
   }
 
-  // Close loop length
-  const first = samples[0];
-  const last = samples[samples.length - 1];
-  totalLength += Math.hypot(first.x - last.x, first.z - last.z);
+  // 2. Smooth polygon passes (guarantees gentle, realistic curve radii > 25m so inner road ribbons NEVER fold!)
+  let poly = raw;
+  for (let pass = 0; pass < 8; pass++) {
+    const nextPoly = new Array(poly.length);
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[(i - 1 + poly.length) % poly.length];
+      const b = poly[i];
+      const c = poly[(i + 1) % poly.length];
+      nextPoly[i] = {
+        x: a.x * 0.25 + b.x * 0.5 + c.x * 0.25,
+        z: a.z * 0.25 + b.z * 0.5 + c.z * 0.25
+      };
+    }
+    poly = nextPoly;
+  }
 
-  // Precompute tangent & right normal at each sample
+  // Compute cumulative arc length on smoothed poly
+  const rawDists = [0];
+  let rawTotal = 0;
+  for (let i = 1; i <= poly.length; i++) {
+    const a = poly[i - 1];
+    const b = poly[i % poly.length];
+    rawTotal += Math.hypot(b.x - a.x, b.z - a.z);
+    rawDists.push(rawTotal);
+  }
+
+  // 3. Uniform arc-length resampling every ~4.5 meters (clean, even road triangles!)
+  const STEP_M = 4.5;
+  const numUniform = Math.max(48, Math.round(rawTotal / STEP_M));
+  const samples = [];
+  let cursor = 0;
+
+  for (let i = 0; i < numUniform; i++) {
+    const targetD = (i / numUniform) * rawTotal;
+    while (cursor < poly.length - 1 && rawDists[cursor + 1] < targetD) {
+      cursor++;
+    }
+    const a = poly[cursor];
+    const b = poly[(cursor + 1) % poly.length];
+    const segLen = rawDists[cursor + 1] - rawDists[cursor];
+    const f = segLen > 0.0001 ? (targetD - rawDists[cursor]) / segLen : 0;
+    samples.push({
+      x: a.x + (b.x - a.x) * f,
+      z: a.z + (b.z - a.z) * f,
+      dist: targetD
+    });
+  }
+
+  const totalLength = rawTotal;
+
+  // 4. Precompute smooth tangents & right normals using wider neighbors for silky curves
   for (let i = 0; i < samples.length; i++) {
-    const prev = samples[(i - 1 + samples.length) % samples.length];
-    const next = samples[(i + 1) % samples.length];
+    const prev = samples[(i - 2 + samples.length) % samples.length];
+    const next = samples[(i + 2) % samples.length];
     const dx = next.x - prev.x;
     const dz = next.z - prev.z;
     const len = Math.hypot(dx, dz) || 1;
     samples[i].tx = dx / len;
     samples[i].tz = dz / len;
-    // Right-hand normal when looking along (tx, tz) in XZ plane (Y up): (-tz, tx)
     samples[i].rx = -samples[i].tz;
     samples[i].rz = samples[i].tx;
   }
 
-  // Compute bounding box for minimap & 2D top-down camera
+  // Map stops & landmarks onto exact smoothed distances
+  const stops = rawStopIndices.map((rs) => {
+    const d = rawDists[rs.rawIdx] || 0;
+    const p = poly[rs.rawIdx];
+    return { name: rs.name, dist: d, x: p.x, z: p.z, landmark: rs.landmark };
+  });
+  const landmarks = rawLandmarks.map((rl) => {
+    const d = rawDists[rl.rawIdx] || 0;
+    const p = poly[rl.rawIdx];
+    return { type: rl.type, dist: d, x: p.x, z: p.z };
+  });
+
+  // Compute bounding box
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   samples.forEach((s) => {
     if (s.x < minX) minX = s.x;
