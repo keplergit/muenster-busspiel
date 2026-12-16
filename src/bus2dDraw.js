@@ -126,10 +126,18 @@ export function drawBus2D(ctx, x, y, scale, opts) {
   ctx.closePath();
   ctx.fill();
 
-  // Stadtwerke Münster side lettering
+  // Stadtwerke Münster side lettering (always readable even when bus drives right-to-left!)
+  ctx.save();
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
   ctx.font = '800 7.5px system-ui, sans-serif';
-  ctx.fillText('STADTWERKE MÜNSTER', 14, h - 25);
+  if (opts.facingLeft) {
+    ctx.translate(64, h - 25);
+    ctx.scale(-1, 1);
+    ctx.fillText('STADTWERKE MÜNSTER', -50, 0);
+  } else {
+    ctx.fillText('STADTWERKE MÜNSTER', 14, h - 25);
+  }
+  ctx.restore();
 
   // Subtle top gloss reflection
   ctx.fillStyle = 'rgba(255,255,255,0.12)';
@@ -257,9 +265,18 @@ export function drawBus2D(ctx, x, y, scale, opts) {
   ctx.fillStyle = '#090d16';
   roundRect(ctx, 4, 2.5, 22, 10.5, 2.5);
   ctx.fill();
+  ctx.save();
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 8px ui-monospace, monospace';
-  ctx.fillText(lineStr, 7.5, 10.2);
+  if (opts.facingLeft) {
+    ctx.translate(15, 10.2);
+    ctx.scale(-1, 1);
+    ctx.textAlign = 'center';
+    ctx.fillText(lineStr, 0, 0);
+  } else {
+    ctx.fillText(lineStr, 7.5, 10.2);
+  }
+  ctx.restore();
 
   // Front LED destination display (line number + end stop, e.g. "16 Mecklenbeck")
   const frontLedW = 86;
@@ -267,6 +284,12 @@ export function drawBus2D(ctx, x, y, scale, opts) {
   ctx.fillStyle = '#090d16';
   roundRect(ctx, frontLedX, 2.5, frontLedW, 11, 2.5);
   ctx.fill();
+  ctx.save();
+  if (opts.facingLeft) {
+    ctx.translate(frontLedX + frontLedW / 2, 0);
+    ctx.scale(-1, 1);
+    ctx.translate(-(frontLedX + frontLedW / 2), 0);
+  }
   ctx.fillStyle = '#38bdf8';
   ctx.fillRect(frontLedX + 20, 4.5, 1.4, 7);
   ctx.fillStyle = '#ffffff';
@@ -274,6 +297,7 @@ export function drawBus2D(ctx, x, y, scale, opts) {
   ctx.fillText(lineStr, frontLedX + 4, 10.6);
   ctx.font = '800 7.2px system-ui, sans-serif';
   ctx.fillText(destStr, frontLedX + 24, 10.4);
+  ctx.restore();
 
   // Side mirror arm
   ctx.strokeStyle = '#0f172a';

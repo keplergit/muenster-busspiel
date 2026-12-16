@@ -305,7 +305,10 @@ export class Renderer2D {
       ctx.fill();
     }
 
-    const worldPx = state.distanceM * PX_PER_METER;
+    const ta = state.turnaround;
+    const isRev = ta.reversed;
+    const travelSign = isRev ? -1 : 1; // +1 = left->right (outbound), -1 = right->left (return!)
+    const worldPx = state.distanceM * PX_PER_METER * travelSign;
     const roadTop = h - 84;
 
     // Clouds
@@ -428,20 +431,37 @@ export class Renderer2D {
     // Modern Münster Bus Stops + animated waiting passengers
     const route = getCurrentRoute();
     const spacingPx = STOP_DISTANCE_M * PX_PER_METER;
-    const busScreenX = Math.min(130, viewW * 0.14);
     const busScale = Math.min(1.22, Math.max(0.88, viewW / 720));
     const busInfo = BUS_TYPES[state.busType] || BUS_TYPES.ebus;
-    const doorScreenX = busScreenX + (busInfo.isGelenk ? 227 : 135) * busScale;
+    const busPixelW = (busInfo.isGelenk ? 290 : 200) * busScale;
 
-    const firstStopIdx = Math.floor((worldPx - 320) / spacingPx);
+    // Smoothly position bus on left (outbound) or right (return journey driving right-to-left!)
+    const leftBusX = Math.min(130, viewW * 0.14);
+    const rightBusX = Math.max(leftBusX, viewW - busPixelW - Math.min(130, viewW * 0.14));
+    let busScreenX = isRev ? rightBusX : leftBusX;
+    if (ta.active && ta.phase === 'turn') {
+      const p = Math.min(1, ta.timer / 3.4);
+      busScreenX = isRev
+        ? rightBusX + (leftBusX - rightBusX) * p
+        : leftBusX + (rightBusX - leftBusX) * p;
+    }
+
+    const doorOffsetLocal = (busInfo.isGelenk ? 227 : 135) * busScale;
+    const doorScreenX = isRev ? busScreenX + (busPixelW - doorOffsetLocal) : busScreenX + doorOffsetLocal;
+
+    const absWorldPx = state.distanceM * PX_PER_METER;
+    const firstStopIdx = Math.floor((absWorldPx - 320) / spacingPx);
     const nearStopNow = isNearStop();
 
     for (let s = firstStopIdx; s <= firstStopIdx + 3; s++) {
       const stopWorldPx = s * spacingPx;
-      const sx = stopWorldPx - worldPx + busScreenX + 135;
+      const relPx = stopWorldPx - absWorldPx;
+      // Outbound: stops approach from right (+relPx). Return: stops approach from left (-relPx)!
+      const sx = isRev ? doorScreenX - relPx : doorScreenX + relPx;
       if (sx < -180 || sx > viewW + 180) continue;
 
-      const stopName = route.stops[((s % route.stops.length) + route.stops.length) % route.stops.length];
+      const rawIdx = ((s % route.stops.length) + route.stops.length) % route.stops.length;
+      const stopName = route.stops[isRev ? route.stops.length - 1 - rawIdx : rawIdx];
 
       // Subtle green curb highlight when bus is nicely aligned with stop
       if (nearStopNow && Math.abs(sx - doorScreenX) < 130) {
@@ -519,23 +539,32 @@ export class Renderer2D {
     const bikeX = viewW - ((worldPx * 0.65 + state.tick * 1.75) % (viewW + 320)) + 150;
     drawCyclist2D(ctx, bikeX, roadTop - 2, state.tick);
 
-    // Player Stadtwerke Münster Bus (with gentle 2D turnaround flip during 'turn' phase!)
-    const ta = state.turnaround;
+    // Player Stadtwerke Münster Bus (actually turns 180° and drives RIGHT-TO-LEFT on return!)
     ctx.save();
+    const busCenterX = busScreenX + busPixelW / 2;
+    let flipScaleX = isRev ? -1 : 1;
+    let arcY = 0;
+
     if (ta.active && ta.phase === 'turn') {
       const p = Math.min(1, ta.timer / 3.4);
-      const busCenterX = busScreenX + (busInfo.isGelenk ? 145 : 100) * busScale;
-      const arcY = Math.sin(p * Math.PI) * -14;
-      const flipScaleX = Math.cos(p * Math.PI * 2); // Smoothly turns around and back!
-      ctx.translate(busCenterX, roadTop - 55 * busScale + arcY);
-      ctx.scale(Math.abs(flipScaleX) < 0.15 ? 0.15 * Math.sign(flipScaleX || 1) : flipScaleX, 1);
-      ctx.translate(-busCenterX, -(roadTop - 55 * busScale));
+      arcY = Math.sin(p * Math.PI) * -14;
+      // Smooth 180° flip from +1 -> -1 (outbound to return) or -1 -> +1 (return to outbound)!
+      const rawFlip = (isRev ? -1 : 1) * Math.cos(p * Math.PI);
+      flipScaleX = Math.abs(rawFlip) < 0.14 ? 0.14 * Math.sign(rawFlip || 1) : rawFlip;
     }
+
+    const facingLeftNow = flipScaleX < 0;
+    ctx.translate(busCenterX, roadTop - 55 * busScale + arcY);
+    ctx.scale(flipScaleX, 1);
+    ctx.translate(-busCenterX, -(roadTop - 55 * busScale));
+
+    const endStopText = isRev ? route.stops[0] : route.shortDest;
 
     drawBus2D(ctx, busScreenX, roadTop - 55 * busScale, busScale, {
       busType: state.busType,
       lineNum: route.num,
-      destText: route.shortDest,
+      destText: endStopText,
+      facingLeft: facingLeftNow,
       doorAnim: state.doorAnim,
       light: state.light,
       night: state.night,
@@ -545,7 +574,7 @@ export class Renderer2D {
       wiperAngle: state.wiperAngle,
       honkFlash: state.honkFlash,
       passengers: state.passengers,
-      wheelAngle: worldPx * 0.04,
+      wheelAngle: absWorldPx * 0.04,
       tick: state.tick
     });
     ctx.restore();
