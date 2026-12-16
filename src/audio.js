@@ -294,6 +294,45 @@ class BusAudio {
   }
 
   /**
+   * Authentic German two-tone Martinshorn ("Ta-tü-ta-ta!") for Fire / Ambulance / Police
+   */
+  playSiren(kind = 'fire') {
+    try {
+      const ctx = this.ensureCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const fLow = kind === 'police' ? 466.16 : 440.0; // Bb4 / A4
+      const fHigh = kind === 'police' ? 622.25 : 587.33; // Eb5 / D5
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 1450;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.085, now + 0.08);
+      gain.gain.setValueAtTime(0.085, now + 1.55);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.85);
+
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      // 4-step Ta-tü-ta-ta cadence
+      osc.frequency.setValueAtTime(fLow, now);
+      osc.frequency.setValueAtTime(fHigh, now + 0.42);
+      osc.frequency.setValueAtTime(fLow, now + 0.86);
+      osc.frequency.setValueAtTime(fHigh, now + 1.3);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 1.9);
+    } catch {
+      // Ignore
+    }
+  }
+
+  /**
    * Speaks any German game message aloud (kid-friendly, no reading required!)
    */
   speak(text, withChime = false) {

@@ -2,6 +2,8 @@ import { BUS_TYPES } from './routes.js';
 import { getCurrentRoute, isNearStop, STOP_DISTANCE_M, state } from './state.js';
 import { drawBus2D, roundRect } from './bus2dDraw.js';
 import { getRealTrack, sampleRealTrack } from './realTrack.js';
+import { trafficVehicles } from './traffic.js';
+import { drawTrafficTopDown2D, drawTrafficVehicle2D } from './traffic2d.js';
 
 const PX_PER_METER = 6.2;
 
@@ -539,6 +541,15 @@ export class Renderer2D {
     const bikeX = viewW - ((worldPx * 0.65 + state.tick * 1.75) % (viewW + 320)) + 150;
     drawCyclist2D(ctx, bikeX, roadTop - 2, state.tick);
 
+    // Oncoming 2D Traffic (Cars, Trucks, Buses, Garbage Truck, Fire/Ambulance/Police!) on opposite lane behind player bus
+    trafficVehicles.forEach((v) => {
+      const vx = isRev
+        ? busScreenX - v.relDistM * PX_PER_METER
+        : busScreenX + busPixelW + v.relDistM * PX_PER_METER;
+      if (vx < -220 || vx > viewW + 220) return;
+      drawTrafficVehicle2D(ctx, vx, roadTop + 16, 0.88, v, state.tick, state.night, isRev);
+    });
+
     // Player Stadtwerke Münster Bus (actually turns 180° and drives RIGHT-TO-LEFT on return!)
     ctx.save();
     const busCenterX = busScreenX + busPixelW / 2;
@@ -1012,6 +1023,16 @@ export class Renderer2D {
         ctx.fillText(lmLabels[st.landmark], lmx, lmz + 5.8);
       }
       ctx.textAlign = 'left';
+    });
+
+    // Oncoming 2D Traffic riding on the opposite lane along the real curves!
+    trafficVehicles.forEach((v) => {
+      const vp = sampleRealTrack(track, state.distanceM + v.relDistM, state.turnaround.reversed);
+      // Opposite lane is -2.6 on our right normal, heading opposite to our tangent!
+      const vx = vp.x - vp.rx * 2.6;
+      const vz = vp.z - vp.rz * 2.6;
+      const heading = Math.atan2(-vp.tz, -vp.tx);
+      drawTrafficTopDown2D(ctx, vx, vz, heading, v, state.tick);
     });
 
     // Detailed Top-down Stadtwerke Münster Bus following the exact curve!

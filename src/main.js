@@ -13,6 +13,7 @@ import { Renderer2D } from './renderer2d.js';
 import { Renderer3D } from './renderer3d.js';
 import { getRealTrack, getRealTrackStopStatus } from './realTrack.js';
 import { renderMinimap } from './minimap.js';
+import { updateTraffic } from './traffic.js';
 
 // DOM refs
 const modeBtns = document.querySelectorAll('.mode-btn');
@@ -611,6 +612,17 @@ function tickLoop(now) {
     state.lastStopSegment = seg;
     updateUI();
   }
+
+  // Update oncoming traffic & emergency vehicles (Fire / Ambulance / Police with siren!)
+  updateTraffic(dt, state.speedMs, state.mode !== 'depot', (emerg) => {
+    audio.playSiren(emerg.type);
+    const notices = {
+      fire: '🚒 Tatütata! Die Feuerwehr Münster kommt vorbei!',
+      ambulance: '🚑 Tatütata! Ein Rettungswagen mit Blaulicht!',
+      police: '🚓 Tatütata! Die Polizei fährt mit Blaulicht vorbei!'
+    };
+    showToast(notices[emerg.type] || '🚨 Einsatzfahrzeug mit Blaulicht!', false);
+  });
 
   // Update boarding / alighting animated passengers
   for (let i = state.doorActors.length - 1; i >= 0; i--) {

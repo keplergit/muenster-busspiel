@@ -3,6 +3,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { BUS_TYPES } from './routes.js';
 import { STOP_DISTANCE_M, getCurrentRoute, getNextStopName, isNearStop, state } from './state.js';
 import { getRealTrack, sampleRealTrack } from './realTrack.js';
+import { trafficVehicles } from './traffic.js';
+import { createTrafficVehicle3D } from './traffic3d.js';
 import {
   createBikeLaneTexture,
   createBrickTexture,
@@ -55,6 +57,7 @@ export class Renderer3D {
     this.stopSignMaterials = [];
     this.waitingPeople = [];
     this.doorActorMeshes = new Map();
+    this.trafficMeshes = new Map();
     this.mirrorStatusMat = null;
     this.lookRightLerp = 0;
     this.breakArea = null;
@@ -1653,6 +1656,47 @@ export class Renderer3D {
         rec.group.position.set(px, 0.14 + lift * 0.06 + stepDown, doorWorldZ + actor.offset);
         rec.group.rotation.y = Math.PI / 2;
       }
+    });
+
+    // Sync & animate 3D Oncoming Traffic (Cars, Trucks, Buses, Garbage Truck, Fire/Ambulance/Police!)
+    const activeTrafficIds = new Set(trafficVehicles.map((v) => v.id));
+    for (const [id, rec] of this.trafficMeshes.entries()) {
+      if (!activeTrafficIds.has(id)) {
+        this.scene.remove(rec.group);
+        this.trafficMeshes.delete(id);
+      }
+    }
+
+    const blinkA = Math.floor(state.tick / 6) % 2 === 0;
+    const blinkB = !blinkA;
+
+    trafficVehicles.forEach((v) => {
+      let rec = this.trafficMeshes.get(v.id);
+      if (!rec) {
+        rec = createTrafficVehicle3D(v);
+        this.scene.add(rec.group);
+        this.trafficMeshes.set(v.id, rec);
+      }
+
+      if (isRealTrack) {
+        const track = getRealTrack(route.id);
+        const vp = sampleRealTrack(track, state.distanceM + v.relDistM, ta.reversed);
+        rec.group.position.set(vp.x - vp.rx * 2.6, 0, vp.z - vp.rz * 2.6);
+        rec.group.rotation.y = vp.yaw + Math.PI;
+      } else {
+        rec.group.position.set(-2.6, 0, -v.relDistM * UNITS_PER_METER);
+        rec.group.rotation.y = Math.PI;
+      }
+
+      rec.wheels.forEach((w) => {
+        w.rotation.x -= 0.35;
+      });
+      rec.beaconsA.forEach((m) => {
+        m.emissiveIntensity = blinkA ? 4.2 : 0.15;
+      });
+      rec.beaconsB.forEach((m) => {
+        m.emissiveIntensity = blinkB ? 4.2 : 0.15;
+      });
     });
 
     // Update right mirror stop-alignment indicator (Green = perfectly aligned at bus stop!)
