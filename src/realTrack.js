@@ -85,6 +85,60 @@ const ROUTE_SHAPES = {
     ]
   },
 
+  // Linie 8: Alle 42 echten Haltestellen von Coerde über Hauptbahnhof & Hafen nach Wolbeck Nogatstraße
+  '8': {
+    closed: true,
+    waypoints: [
+      { x: 0, z: 0, stop: 'Coerde', landmark: 'residential' },
+      { x: 38, z: -48, stop: 'Coerheide', landmark: 'park' },
+      { x: 78, z: -96, stop: 'Dachsleite', landmark: 'residential' },
+      { x: 112, z: -152, stop: 'Ziegeleiteich', landmark: 'park' },
+      { x: 132, z: -214, stop: 'Elbinger Straße', landmark: 'residential' },
+      { x: 138, z: -280, stop: 'Königsberger Straße', landmark: 'bakery' },
+      { x: 126, z: -346, stop: 'Josefine-Mauser-Str.', landmark: 'residential' },
+      { x: 104, z: -408, stop: 'Meerwiese / Begegnungszentrum', landmark: 'idenbrock' },
+      { x: 84, z: -472, stop: 'Sibeliusstraße', landmark: 'residential' },
+      { x: 66, z: -536, stop: 'Braseweg', landmark: 'residential' },
+      { x: 52, z: -600, stop: 'Rumphorstweg', landmark: 'bakery' },
+      { x: 46, z: -666, stop: 'Hoher Heckenweg', landmark: 'residential' },
+      { x: 52, z: -732, stop: 'Pumpenhaus / Lublinring', landmark: 'station' },
+      { x: 68, z: -796, stop: 'Kanalstraße', landmark: 'park' },
+      { x: 82, z: -860, stop: 'Maximilianstraße', landmark: 'residential' },
+      { x: 86, z: -926, stop: 'Neubrückentor', landmark: 'bakery' },
+      { x: 78, z: -992, stop: 'THEATER Münster', landmark: 'idenbrock' },
+      { x: 62, z: -1056, stop: 'Altstadt / Bült', landmark: 'bakery' },
+      { x: 56, z: -1122, stop: 'Eisenbahnstraße', landmark: 'station' },
+      { x: 64, z: -1188, stop: 'Hauptbahnhof', landmark: 'hbf' },
+      { x: 86, z: -1250, stop: 'Von-Steuben-Straße', landmark: 'residential' },
+      { x: 124, z: -1304, stop: 'Hansaring', landmark: 'bakery' },
+      { x: 174, z: -1348, stop: 'Stadtwerke / Hafen', landmark: 'charger' },
+      { x: 232, z: -1382, stop: 'MCC Halle Münsterland', landmark: 'idenbrock' },
+      { x: 294, z: -1404, stop: 'P+R Nieberdingstraße', landmark: 'station' },
+      { x: 358, z: -1418, stop: 'Loddenheide / Beresa', landmark: 'residential' },
+      { x: 424, z: -1422, stop: 'Willy-Brandt-Weg', landmark: 'park' },
+      { x: 488, z: -1412, stop: 'Heumannsweg', landmark: 'residential' },
+      { x: 548, z: -1386, stop: 'Erbdrostenweg', landmark: 'residential' },
+      { x: 602, z: -1348, stop: 'Gremmendorfer Weg', landmark: 'bakery' },
+      { x: 648, z: -1300, stop: 'Gremmendorf Ehrenmal', landmark: 'church' },
+      { x: 684, z: -1244, stop: 'Pirolweg', landmark: 'residential' },
+      { x: 706, z: -1182, stop: 'Altehof / Agathastraße', landmark: 'residential' },
+      { x: 714, z: -1116, stop: 'Am Hohen Ufer', landmark: 'park' },
+      { x: 708, z: -1050, stop: 'Homannstraße / Angelmodde Kirche', landmark: 'church' },
+      { x: 688, z: -988, stop: 'Haus Angelmodde / Twenhövenweg', landmark: 'park' },
+      { x: 656, z: -930, stop: 'Wolbeck Schulzentrum', landmark: 'school' },
+      { x: 614, z: -878, stop: 'Wolbeck Markt', landmark: 'bakery' },
+      { x: 564, z: -834, stop: 'Von-Holte-Straße', landmark: 'residential' },
+      { x: 506, z: -802, stop: 'Zumbuschstraße', landmark: 'residential' },
+      { x: 444, z: -782, stop: 'Anton-Aulke-Straße', landmark: 'residential' },
+      { x: 378, z: -774, stop: 'Wolbeck Nogatstraße', landmark: 'charger' },
+      // Smooth wide return arc back toward Coerde for continuous closed loop
+      { x: 260, z: -640 },
+      { x: 180, z: -420 },
+      { x: 110, z: -210 },
+      { x: 40, z: -80 }
+    ]
+  },
+
   // Linie 6: Kinderhaus Schulzentrum -> Coerde -> Zentrum Nord -> Hbf -> Gremmendorf -> Hiltrup
   '6': {
     closed: true,
