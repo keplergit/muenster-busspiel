@@ -1,4 +1,5 @@
 {
-  "buildCommand": null,
-  "outputDirectory": "."
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist"
 }

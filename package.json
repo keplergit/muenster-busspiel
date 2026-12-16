@@ -6,7 +6,8 @@
   "description": "Kinderfreundliches Busspiel der Stadtwerke Münster (Kinderhaus / Eimermacherweg & Ringlinien) in 2D und 3D",
   "scripts": {
     "start": "node server.mjs",
-    "dev": "node server.mjs"
+    "dev": "node server.mjs",
+    "build": "node build.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"
